@@ -1,0 +1,12 @@
+{
+  "name": "PDF パスワード解除",
+  "short_name": "PDF 解除",
+  "description": "パスワードがわかっている PDF の暗号化を、端末の中だけで外す",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#1f5f8b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

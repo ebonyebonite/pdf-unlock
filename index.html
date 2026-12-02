@@ -1,0 +1,1435 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 通信を一切しないことをブラウザに強制する (connect-src も default-src 'none' で禁止) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1f5f8b">
+<title>PDF パスワード解除</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f5f8b'/%3E%3Cpath d='M22 28v-6a10 10 0 0 1 19-4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3Crect x='16' y='28' width='32' height='24' rx='4' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f4f6f8; --card: #ffffff; --text: #1c2430; --muted: #5b6676; --line: #d6dce4;
+  --accent: #1f5f8b; --accent-text: #ffffff; --ok: #1d7a46; --ng: #b3261e; --warn: #8a5a00;
+  --drop: #eef3f8; --drop-active: #dcEAF6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181d; --card: #1d232a; --text: #e4e8ee; --muted: #9aa5b3; --line: #343d48;
+    --accent: #5aa7dc; --accent-text: #0d1a24; --ok: #5cc98b; --ng: #f2867d; --warn: #e0b14f;
+    --drop: #1a2530; --drop-active: #213345;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { font-size: 1.5rem; margin: 0 0 6px; letter-spacing: .02em; }
+.lead { margin: 0 0 20px; color: var(--muted); font-size: .95rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 26px 12px; border: 2px dashed var(--line); border-radius: 10px; background: var(--drop); cursor: pointer; text-align: center; transition: background .15s, border-color .15s; }
+.drop:hover, .drop.active { background: var(--drop-active); border-color: var(--accent); }
+.drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drop-main { font-weight: 600; color: var(--accent); font-size: 1.05rem; }
+.drop-sub { color: var(--muted); font-size: .85rem; }
+.files { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.files:empty { display: none; }
+.item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.item-head { display: flex; align-items: baseline; gap: 8px; }
+.item-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.item-size { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.item-x { border: 0; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 2px 4px; cursor: pointer; border-radius: 4px; }
+.item-x:hover { color: var(--text); background: var(--drop); }
+.item-status { font-size: .9rem; margin-top: 2px; color: var(--muted); }
+.item.done .item-status { color: var(--ok); }
+.item.fail .item-status { color: var(--ng); }
+.item.info .item-status { color: var(--warn); }
+.item-detail { margin: 6px 0 0; padding: 0; list-style: none; font-size: .82rem; color: var(--muted); }
+.item-detail li::before { content: "・"; }
+.item-detail .warn { color: var(--warn); }
+.dl { display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 8px; background: var(--ok); color: var(--card); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.field { display: block; margin-top: 16px; font-weight: 600; font-size: .95rem; }
+.pw { display: flex; gap: 6px; margin-top: 4px; }
+.pw input { flex: 1; min-width: 0; font: inherit; font-weight: 400; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.pw input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.pw button { font: inherit; font-size: .85rem; font-weight: 400; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); cursor: pointer; }
+.hint { margin: 8px 0 0; font-size: .82rem; color: var(--muted); }
+.primary { display: block; width: 100%; margin-top: 16px; padding: 11px; font: inherit; font-weight: 700; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text); cursor: pointer; }
+.primary:disabled { opacity: .45; cursor: default; }
+footer { margin-top: 22px; font-size: .8rem; color: var(--muted); }
+footer p { margin: 0 0 6px; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); font-size: .75rem; color: var(--muted); margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PDF パスワード解除</h1>
+  <p class="lead">パスワードがわかっている PDF から暗号化を外し、パスワードなしで開ける PDF として保存します。処理はこの端末のブラウザの中だけで行い、ファイルもパスワードもどこにも送信しません。</p>
+  <span class="badge" id="badge">オフライン動作</span>
+
+  <section class="card">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+      <span class="drop-main">PDF を選ぶ</span>
+      <span class="drop-sub">またはここにドラッグ&amp;ドロップ (複数可)</span>
+    </label>
+    <ul class="files" id="files"></ul>
+
+    <label class="field" for="pw">パスワード</label>
+    <div class="pw">
+      <input type="password" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" id="eye" aria-pressed="false">表示</button>
+    </div>
+    <p class="hint">開くときのパスワード (ユーザーパスワード) と、権限のパスワード (オーナーパスワード) のどちらでも解除できます。パスワードなしで開けて印刷やコピーだけが制限されている PDF は、空欄のまま解除できます。</p>
+    <button class="primary" id="go" disabled>解除する</button>
+  </section>
+
+  <footer>
+    <p>対応: PDF 標準セキュリティ (RC4 40 / 128 ビット、AES 128 / 256 ビット)。証明書で暗号化された PDF には対応していません。</p>
+    <p>電子署名付きの PDF は、解除すると署名が無効になります。</p>
+    <p>このページは外部と通信しないよう設定してあります。ページを保存すれば、ネットにつながっていない端末でも使えます。</p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+/* ================================================================
+ *  バイト列の小道具
+ * ================================================================ */
+const EMPTY = new Uint8Array(0);
+const utf8 = new TextEncoder();
+class UserError extends Error {}
+
+function bytesToLatin1(u8, s = 0, e = u8.length) {
+  let r = "";
+  for (let i = s; i < e; i += 0x8000) r += String.fromCharCode.apply(null, u8.subarray(i, Math.min(e, i + 0x8000)));
+  return r;
+}
+function latin1ToBytes(s) {
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+function concat(...a) {
+  let n = 0;
+  for (const x of a) n += x.length;
+  const o = new Uint8Array(n);
+  let p = 0;
+  for (const x of a) { o.set(x, p); p += x.length; }
+  return o;
+}
+function equalBytes(a, b, n) {
+  if (a.length < n || b.length < n) return false;
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function hexToBytes(h) {
+  const o = new Uint8Array(h.length >> 1);
+  for (let i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16);
+  return o;
+}
+function indexOfBytes(buf, pat, from) {
+  const first = pat[0];
+  for (let i = buf.indexOf(first, from); i >= 0 && i + pat.length <= buf.length; i = buf.indexOf(first, i + 1)) {
+    let k = 1;
+    while (k < pat.length && buf[i + k] === pat[k]) k++;
+    if (k === pat.length) return i;
+  }
+  return -1;
+}
+
+/* ================================================================
+ *  MD5 (RFC 1321)
+ * ================================================================ */
+const MD5_S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+  4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+const MD5_K = Int32Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296));
+
+function md5(data) {
+  const len = data.length, nblk = ((len + 8) >>> 6) + 1, w = new Int32Array(nblk * 16);
+  for (let i = 0; i < len; i++) w[i >> 2] |= data[i] << ((i & 3) << 3);
+  w[len >> 2] |= 0x80 << ((len & 3) << 3);
+  w[nblk * 16 - 2] = (len * 8) | 0;
+  w[nblk * 16 - 1] = Math.floor(len / 0x20000000);
+  let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+  for (let o = 0; o < w.length; o += 16) {
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i; }
+      else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) & 15; }
+      else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) & 15; }
+      else { F = C ^ (B | ~D); g = (7 * i) & 15; }
+      F = (F + A + MD5_K[i] + w[o + g]) | 0;
+      A = D; D = C; C = B;
+      B = (B + ((F << MD5_S[i]) | (F >>> (32 - MD5_S[i])))) | 0;
+    }
+    a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+  }
+  const out = new Uint8Array(16), v = [a0, b0, c0, d0];
+  for (let i = 0; i < 16; i++) out[i] = (v[i >> 2] >>> ((i & 3) << 3)) & 255;
+  return out;
+}
+
+/* ================================================================
+ *  RC4
+ * ================================================================ */
+function rc4(key, data) {
+  const s = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) s[i] = i;
+  for (let i = 0, j = 0; i < 256; i++) {
+    j = (j + s[i] + key[i % key.length]) & 255;
+    const t = s[i]; s[i] = s[j]; s[j] = t;
+  }
+  const out = new Uint8Array(data.length);
+  for (let k = 0, i = 0, j = 0; k < data.length; k++) {
+    i = (i + 1) & 255; j = (j + s[i]) & 255;
+    const t = s[i]; s[i] = s[j]; s[j] = t;
+    out[k] = data[k] ^ s[(s[i] + s[j]) & 255];
+  }
+  return out;
+}
+
+/* ================================================================
+ *  SHA-256 / SHA-384 / SHA-512 (FIPS 180-4)
+ *  定数は素数の平方根・立方根の小数部から BigInt で求める (表の写し間違いを避けるため)
+ * ================================================================ */
+const SHA_C = (() => {
+  const primes = [];
+  for (let n = 2; primes.length < 80; n++) if (primes.every((p) => n % p)) primes.push(n);
+  const iroot = (x, k) => {
+    const K = BigInt(k);
+    let r = 1n << BigInt(Math.ceil(x.toString(2).length / k));
+    for (;;) {
+      const nr = ((K - 1n) * r + x / r ** (K - 1n)) / K;
+      if (nr >= r) return r;
+      r = nr;
+    }
+  };
+  const M32 = 0xffffffffn, M64 = (1n << 64n) - 1n;
+  const split = (vals) => [Int32Array.from(vals, (v) => Number(v >> 32n)), Int32Array.from(vals, (v) => Number(v & M32))];
+  const c = {};
+  c.K256 = Int32Array.from(primes.slice(0, 64), (p) => Number(iroot(BigInt(p) << 96n, 3) & M32));
+  c.H256 = Int32Array.from(primes.slice(0, 8), (p) => Number(iroot(BigInt(p) << 64n, 2) & M32));
+  [c.K512h, c.K512l] = split(primes.map((p) => iroot(BigInt(p) << 192n, 3) & M64));
+  [c.H512h, c.H512l] = split(primes.slice(0, 8).map((p) => iroot(BigInt(p) << 128n, 2) & M64));
+  [c.H384h, c.H384l] = split(primes.slice(8, 16).map((p) => iroot(BigInt(p) << 128n, 2) & M64));
+  return c;
+})();
+
+function sha256(data) {
+  const len = data.length, total = ((len + 9 + 63) >>> 6) << 6, buf = new Uint8Array(total);
+  buf.set(data); buf[len] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(total - 4, (len * 8) >>> 0);
+  dv.setUint32(total - 8, Math.floor(len / 0x20000000));
+  const H = Int32Array.from(SHA_C.H256), W = new Int32Array(64), K = SHA_C.K256;
+  for (let o = 0; o < total; o += 64) {
+    for (let t = 0; t < 16; t++) W[t] = dv.getInt32(o + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const x = W[t - 15], y = W[t - 2];
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) | 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let t = 0; t < 64; t++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[t] + W[t]) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  const out = new Uint8Array(32), odv = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) odv.setInt32(i * 4, H[i]);
+  return out;
+}
+
+/* 64 ビット値は (上位 32 ビット, 下位 32 ビット) の組で扱う */
+function sha512core(data, IVh, IVl, outLen) {
+  const len = data.length, total = ((len + 17 + 127) >>> 7) << 7, buf = new Uint8Array(total);
+  buf.set(data); buf[len] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(total - 4, (len * 8) >>> 0);
+  dv.setUint32(total - 8, Math.floor(len / 0x20000000));
+  const Hh = Int32Array.from(IVh), Hl = Int32Array.from(IVl), Wh = new Int32Array(80), Wl = new Int32Array(80);
+  const Kh = SHA_C.K512h, Kl = SHA_C.K512l, T32 = 4294967296;
+  for (let o = 0; o < total; o += 128) {
+    for (let t = 0; t < 16; t++) { Wh[t] = dv.getInt32(o + t * 8); Wl[t] = dv.getInt32(o + t * 8 + 4); }
+    for (let t = 16; t < 80; t++) {
+      let xh = Wh[t - 15], xl = Wl[t - 15];
+      const s0h = ((xh >>> 1) | (xl << 31)) ^ ((xh >>> 8) | (xl << 24)) ^ (xh >>> 7);
+      const s0l = ((xl >>> 1) | (xh << 31)) ^ ((xl >>> 8) | (xh << 24)) ^ ((xl >>> 7) | (xh << 25));
+      xh = Wh[t - 2]; xl = Wl[t - 2];
+      const s1h = ((xh >>> 19) | (xl << 13)) ^ ((xl >>> 29) | (xh << 3)) ^ (xh >>> 6);
+      const s1l = ((xl >>> 19) | (xh << 13)) ^ ((xh >>> 29) | (xl << 3)) ^ ((xl >>> 6) | (xh << 26));
+      const lo = (s0l >>> 0) + (s1l >>> 0) + (Wl[t - 7] >>> 0) + (Wl[t - 16] >>> 0);
+      Wl[t] = lo | 0;
+      Wh[t] = (s0h + s1h + Wh[t - 7] + Wh[t - 16] + Math.floor(lo / T32)) | 0;
+    }
+    let ah = Hh[0], al = Hl[0], bh = Hh[1], bl = Hl[1], chi = Hh[2], clo = Hl[2], dh = Hh[3], dl = Hl[3];
+    let eh = Hh[4], el = Hl[4], fh = Hh[5], fl = Hl[5], gh = Hh[6], gl = Hl[6], hh = Hh[7], hl = Hl[7];
+    for (let t = 0; t < 80; t++) {
+      const S1h = ((eh >>> 14) | (el << 18)) ^ ((eh >>> 18) | (el << 14)) ^ ((el >>> 9) | (eh << 23));
+      const S1l = ((el >>> 14) | (eh << 18)) ^ ((el >>> 18) | (eh << 14)) ^ ((eh >>> 9) | (el << 23));
+      const chh = (eh & fh) ^ (~eh & gh), chl = (el & fl) ^ (~el & gl);
+      let lo = (hl >>> 0) + (S1l >>> 0) + (chl >>> 0) + (Kl[t] >>> 0) + (Wl[t] >>> 0);
+      const t1l = lo | 0, t1h = (hh + S1h + chh + Kh[t] + Wh[t] + Math.floor(lo / T32)) | 0;
+      const S0h = ((ah >>> 28) | (al << 4)) ^ ((al >>> 2) | (ah << 30)) ^ ((al >>> 7) | (ah << 25));
+      const S0l = ((al >>> 28) | (ah << 4)) ^ ((ah >>> 2) | (al << 30)) ^ ((ah >>> 7) | (al << 25));
+      const mjh = (ah & bh) ^ (ah & chi) ^ (bh & chi), mjl = (al & bl) ^ (al & clo) ^ (bl & clo);
+      lo = (S0l >>> 0) + (mjl >>> 0);
+      const t2l = lo | 0, t2h = (S0h + mjh + Math.floor(lo / T32)) | 0;
+      hh = gh; hl = gl; gh = fh; gl = fl; fh = eh; fl = el;
+      lo = (dl >>> 0) + (t1l >>> 0);
+      el = lo | 0; eh = (dh + t1h + Math.floor(lo / T32)) | 0;
+      dh = chi; dl = clo; chi = bh; clo = bl; bh = ah; bl = al;
+      lo = (t1l >>> 0) + (t2l >>> 0);
+      al = lo | 0; ah = (t1h + t2h + Math.floor(lo / T32)) | 0;
+    }
+    const st = [ah, al, bh, bl, chi, clo, dh, dl, eh, el, fh, fl, gh, gl, hh, hl];
+    for (let i = 0; i < 8; i++) {
+      const lo = (Hl[i] >>> 0) + (st[2 * i + 1] >>> 0);
+      Hl[i] = lo | 0;
+      Hh[i] = (Hh[i] + st[2 * i] + Math.floor(lo / T32)) | 0;
+    }
+  }
+  const out = new Uint8Array(64), odv = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) { odv.setInt32(i * 8, Hh[i]); odv.setInt32(i * 8 + 4, Hl[i]); }
+  return out.slice(0, outLen);
+}
+const sha384 = (d) => sha512core(d, SHA_C.H384h, SHA_C.H384l, 48);
+const sha512 = (d) => sha512core(d, SHA_C.H512h, SHA_C.H512l, 64);
+
+/* ================================================================
+ *  AES (FIPS 197) と CBC モード。S-box と T 表は起動時に計算する
+ * ================================================================ */
+const AES = (() => {
+  const S = new Uint8Array(256), Si = new Uint8Array(256);
+  const Te = [0, 1, 2, 3].map(() => new Int32Array(256)), Td = [0, 1, 2, 3].map(() => new Int32Array(256));
+  const xt = (x) => ((x << 1) ^ (x & 0x80 ? 0x1b : 0)) & 255;
+  const exp = new Uint8Array(256), log = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x ^= xt(x); }
+  const mul = (a, b) => (a && b ? exp[(log[a] + log[b]) % 255] : 0);
+  for (let i = 0; i < 256; i++) {
+    const inv = i ? exp[(255 - log[i]) % 255] : 0;
+    let s = inv, x = inv;
+    for (let k = 0; k < 4; k++) { x = ((x << 1) | (x >>> 7)) & 255; s ^= x; }
+    s ^= 0x63;
+    S[i] = s; Si[s] = i;
+  }
+  for (let i = 0; i < 256; i++) {
+    const s = S[i], si = Si[i];
+    const e = (mul(s, 2) << 24) | (s << 16) | (s << 8) | mul(s, 3);
+    const d = (mul(si, 14) << 24) | (mul(si, 9) << 16) | (mul(si, 13) << 8) | mul(si, 11);
+    for (let k = 0; k < 4; k++) {
+      Te[k][i] = k ? (e >>> (8 * k)) | (e << (32 - 8 * k)) : e;
+      Td[k][i] = k ? (d >>> (8 * k)) | (d << (32 - 8 * k)) : d;
+    }
+  }
+  function expand(key) {
+    const Nk = key.length >> 2, Nr = Nk + 6, n = 4 * (Nr + 1), w = new Int32Array(n);
+    for (let i = 0; i < Nk; i++) w[i] = (key[4 * i] << 24) | (key[4 * i + 1] << 16) | (key[4 * i + 2] << 8) | key[4 * i + 3];
+    let rcon = 1;
+    for (let i = Nk; i < n; i++) {
+      let t = w[i - 1];
+      if (i % Nk === 0) {
+        t = (S[(t >>> 16) & 255] << 24) | (S[(t >>> 8) & 255] << 16) | (S[t & 255] << 8) | S[t >>> 24];
+        t ^= rcon << 24; rcon = xt(rcon);
+      } else if (Nk > 6 && i % Nk === 4) {
+        t = (S[t >>> 24] << 24) | (S[(t >>> 16) & 255] << 16) | (S[(t >>> 8) & 255] << 8) | S[t & 255];
+      }
+      w[i] = w[i - Nk] ^ t;
+    }
+    const d = new Int32Array(n);
+    for (let r = 0; r <= Nr; r++) {
+      for (let j = 0; j < 4; j++) {
+        let x = w[4 * (Nr - r) + j];
+        if (r > 0 && r < Nr) x = Td[0][S[x >>> 24]] ^ Td[1][S[(x >>> 16) & 255]] ^ Td[2][S[(x >>> 8) & 255]] ^ Td[3][S[x & 255]];
+        d[4 * r + j] = x;
+      }
+    }
+    return { Nr, e: w, d };
+  }
+  const rd = (b, p) => (b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3];
+  const wr = (b, p, v) => { b[p] = v >>> 24; b[p + 1] = v >>> 16; b[p + 2] = v >>> 8; b[p + 3] = v; };
+  function encBlock(k, inp, ip, out, op) {
+    const rk = k.e, [T0, T1, T2, T3] = Te;
+    let s0 = rd(inp, ip) ^ rk[0], s1 = rd(inp, ip + 4) ^ rk[1], s2 = rd(inp, ip + 8) ^ rk[2], s3 = rd(inp, ip + 12) ^ rk[3], p = 4;
+    for (let r = 1; r < k.Nr; r++, p += 4) {
+      const t0 = T0[s0 >>> 24] ^ T1[(s1 >>> 16) & 255] ^ T2[(s2 >>> 8) & 255] ^ T3[s3 & 255] ^ rk[p];
+      const t1 = T0[s1 >>> 24] ^ T1[(s2 >>> 16) & 255] ^ T2[(s3 >>> 8) & 255] ^ T3[s0 & 255] ^ rk[p + 1];
+      const t2 = T0[s2 >>> 24] ^ T1[(s3 >>> 16) & 255] ^ T2[(s0 >>> 8) & 255] ^ T3[s1 & 255] ^ rk[p + 2];
+      const t3 = T0[s3 >>> 24] ^ T1[(s0 >>> 16) & 255] ^ T2[(s1 >>> 8) & 255] ^ T3[s2 & 255] ^ rk[p + 3];
+      s0 = t0; s1 = t1; s2 = t2; s3 = t3;
+    }
+    wr(out, op, ((S[s0 >>> 24] << 24) | (S[(s1 >>> 16) & 255] << 16) | (S[(s2 >>> 8) & 255] << 8) | S[s3 & 255]) ^ rk[p]);
+    wr(out, op + 4, ((S[s1 >>> 24] << 24) | (S[(s2 >>> 16) & 255] << 16) | (S[(s3 >>> 8) & 255] << 8) | S[s0 & 255]) ^ rk[p + 1]);
+    wr(out, op + 8, ((S[s2 >>> 24] << 24) | (S[(s3 >>> 16) & 255] << 16) | (S[(s0 >>> 8) & 255] << 8) | S[s1 & 255]) ^ rk[p + 2]);
+    wr(out, op + 12, ((S[s3 >>> 24] << 24) | (S[(s0 >>> 16) & 255] << 16) | (S[(s1 >>> 8) & 255] << 8) | S[s2 & 255]) ^ rk[p + 3]);
+  }
+  function decBlock(k, inp, ip, out, op) {
+    const rk = k.d, [T0, T1, T2, T3] = Td;
+    let s0 = rd(inp, ip) ^ rk[0], s1 = rd(inp, ip + 4) ^ rk[1], s2 = rd(inp, ip + 8) ^ rk[2], s3 = rd(inp, ip + 12) ^ rk[3], p = 4;
+    for (let r = 1; r < k.Nr; r++, p += 4) {
+      const t0 = T0[s0 >>> 24] ^ T1[(s3 >>> 16) & 255] ^ T2[(s2 >>> 8) & 255] ^ T3[s1 & 255] ^ rk[p];
+      const t1 = T0[s1 >>> 24] ^ T1[(s0 >>> 16) & 255] ^ T2[(s3 >>> 8) & 255] ^ T3[s2 & 255] ^ rk[p + 1];
+      const t2 = T0[s2 >>> 24] ^ T1[(s1 >>> 16) & 255] ^ T2[(s0 >>> 8) & 255] ^ T3[s3 & 255] ^ rk[p + 2];
+      const t3 = T0[s3 >>> 24] ^ T1[(s2 >>> 16) & 255] ^ T2[(s1 >>> 8) & 255] ^ T3[s0 & 255] ^ rk[p + 3];
+      s0 = t0; s1 = t1; s2 = t2; s3 = t3;
+    }
+    wr(out, op, ((Si[s0 >>> 24] << 24) | (Si[(s3 >>> 16) & 255] << 16) | (Si[(s2 >>> 8) & 255] << 8) | Si[s1 & 255]) ^ rk[p]);
+    wr(out, op + 4, ((Si[s1 >>> 24] << 24) | (Si[(s0 >>> 16) & 255] << 16) | (Si[(s3 >>> 8) & 255] << 8) | Si[s2 & 255]) ^ rk[p + 1]);
+    wr(out, op + 8, ((Si[s2 >>> 24] << 24) | (Si[(s1 >>> 16) & 255] << 16) | (Si[(s0 >>> 8) & 255] << 8) | Si[s3 & 255]) ^ rk[p + 2]);
+    wr(out, op + 12, ((Si[s3 >>> 24] << 24) | (Si[(s2 >>> 16) & 255] << 16) | (Si[(s1 >>> 8) & 255] << 8) | Si[s0 & 255]) ^ rk[p + 3]);
+  }
+  /* data の長さは 16 の倍数であること。詰め物 (パディング) は扱わない */
+  function cbcDecrypt(key, iv, data) {
+    const k = expand(key), out = new Uint8Array(data.length);
+    for (let i = 0; i < data.length; i += 16) {
+      decBlock(k, data, i, out, i);
+      const prev = i ? data.subarray(i - 16, i) : iv;
+      for (let j = 0; j < 16; j++) out[i + j] ^= prev[j];
+    }
+    return out;
+  }
+  function cbcEncrypt(key, iv, data) {
+    const k = expand(key), out = new Uint8Array(data.length);
+    for (let i = 0; i < data.length; i += 16) {
+      const prev = i ? out.subarray(i - 16, i) : iv;
+      for (let j = 0; j < 16; j++) out[i + j] = data[i + j] ^ prev[j];
+      encBlock(k, out, i, out, i);
+    }
+    return out;
+  }
+  return { cbcDecrypt, cbcEncrypt };
+})();
+
+/* PDF の AES: 先頭 16 バイトが IV、末尾は PKCS#7 の詰め物 */
+function aesDecryptPdf(key, data) {
+  const nb = (data.length - 16) & ~15;
+  if (data.length < 16 || nb <= 0) return EMPTY;
+  const out = AES.cbcDecrypt(key, data.subarray(0, 16), data.subarray(16, 16 + nb));
+  const pad = out[out.length - 1];
+  if (pad >= 1 && pad <= 16) {
+    let ok = true;
+    for (let i = 1; i <= pad; i++) if (out[out.length - i] !== pad) { ok = false; break; }
+    if (ok) return out.subarray(0, out.length - pad);
+  }
+  return out;
+}
+
+/* ================================================================
+ *  Deflate 展開 (RFC 1950 / 1951)。壊れた末尾は、そこまでの結果を返す
+ * ================================================================ */
+const INF = (() => {
+  const LBASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LEXT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DBASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DEXT = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const ORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  const huff = (lens) => {
+    const count = new Uint16Array(16), offs = new Uint16Array(16), sym = new Uint16Array(lens.length);
+    for (let i = 0; i < lens.length; i++) count[lens[i]]++;
+    count[0] = 0;
+    for (let i = 1; i < 15; i++) offs[i + 1] = offs[i] + count[i];
+    for (let i = 0; i < lens.length; i++) if (lens[i]) sym[offs[lens[i]]++] = i;
+    return { count, sym };
+  };
+  const fl = new Uint8Array(288);
+  fl.fill(8, 0, 144); fl.fill(9, 144, 256); fl.fill(7, 256, 280); fl.fill(8, 280, 288);
+  const FIXED_L = huff(fl), FIXED_D = huff(new Uint8Array(30).fill(5));
+  return { LBASE, LEXT, DBASE, DEXT, ORD, huff, FIXED_L, FIXED_D };
+})();
+
+function inflate(src) {
+  const { LBASE, LEXT, DBASE, DEXT, ORD, huff } = INF;
+  let pos = 0;
+  if (src.length >= 2 && (src[0] & 15) === 8 && ((src[0] << 8) | src[1]) % 31 === 0) pos = 2;
+  let out = new Uint8Array(Math.max(1024, src.length * 4)), op = 0, bb = 0, bc = 0;
+  const need = (n) => {
+    if (op + n > out.length) { const o = new Uint8Array(Math.max(out.length * 2, op + n)); o.set(out.subarray(0, op)); out = o; }
+  };
+  const bits = (n) => {
+    while (bc < n) {
+      if (pos >= src.length) throw new Error("deflate: 途中で終わっています");
+      bb |= src[pos++] << bc; bc += 8;
+    }
+    const v = bb & ((1 << n) - 1);
+    bb >>>= n; bc -= n;
+    return v;
+  };
+  const decode = (h) => {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len < 16; len++) {
+      code |= bits(1);
+      const c = h.count[len];
+      if (code - c < first) return h.sym[index + (code - first)];
+      index += c; first += c; first <<= 1; code <<= 1;
+    }
+    throw new Error("deflate: 符号が不正です");
+  };
+  try {
+    let last;
+    do {
+      last = bits(1);
+      const type = bits(2);
+      if (type === 0) {
+        bb = 0; bc = 0;
+        if (pos + 4 > src.length) throw new Error("deflate: 途中で終わっています");
+        const len = src[pos] | (src[pos + 1] << 8);
+        pos += 4;
+        const n = Math.min(len, src.length - pos);
+        need(n); out.set(src.subarray(pos, pos + n), op); op += n; pos += n;
+        if (n < len) break;
+      } else if (type === 1 || type === 2) {
+        let lh = INF.FIXED_L, dh = INF.FIXED_D;
+        if (type === 2) {
+          const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4;
+          const cl = new Uint8Array(19);
+          for (let i = 0; i < nc; i++) cl[ORD[i]] = bits(3);
+          const ch = huff(cl), lens = new Uint8Array(nl + nd);
+          for (let i = 0; i < nl + nd;) {
+            const s = decode(ch);
+            if (s < 16) { lens[i++] = s; continue; }
+            let rep, v = 0;
+            if (s === 16) { if (!i) throw new Error("deflate: 不正"); v = lens[i - 1]; rep = 3 + bits(2); }
+            else if (s === 17) rep = 3 + bits(3);
+            else rep = 11 + bits(7);
+            if (i + rep > nl + nd) throw new Error("deflate: 不正");
+            while (rep--) lens[i++] = v;
+          }
+          lh = huff(lens.subarray(0, nl)); dh = huff(lens.subarray(nl));
+        }
+        for (;;) {
+          let s = decode(lh);
+          if (s < 256) { need(1); out[op++] = s; }
+          else if (s === 256) break;
+          else {
+            s -= 257;
+            if (s >= 29) throw new Error("deflate: 不正");
+            const len = LBASE[s] + bits(LEXT[s]);
+            const ds = decode(dh);
+            if (ds >= 30) throw new Error("deflate: 不正");
+            const dist = DBASE[ds] + bits(DEXT[ds]);
+            if (dist > op) throw new Error("deflate: 不正な距離");
+            need(len);
+            for (let i = 0; i < len; i++, op++) out[op] = out[op - dist];
+          }
+        }
+      } else throw new Error("deflate: 不正なブロック");
+    } while (!last);
+  } catch (e) {
+    if (op === 0) throw e;
+  }
+  return out.slice(0, op);
+}
+
+/* PNG / TIFF 予測子 (相互参照ストリームでよく使われる) */
+function unpredict(data, parms) {
+  const pred = parms instanceof PDict ? num(parms.get("Predictor")) || 1 : 1;
+  if (pred === 1) return data;
+  const colors = num(parms.get("Colors")) || 1, bpc = num(parms.get("BitsPerComponent")) || 8, cols = num(parms.get("Columns")) || 1;
+  const bpp = Math.max(1, Math.ceil((colors * bpc) / 8)), rowLen = Math.ceil((colors * bpc * cols) / 8);
+  if (pred === 2) {
+    if (bpc !== 8) throw new Error("未対応の予測子");
+    const out = data.slice();
+    for (let r = 0; r + rowLen <= out.length; r += rowLen) for (let i = colors; i < rowLen; i++) out[r + i] = (out[r + i] + out[r + i - colors]) & 255;
+    return out;
+  }
+  const rows = Math.floor(data.length / (rowLen + 1)), out = new Uint8Array(rows * rowLen);
+  for (let r = 0; r < rows; r++) {
+    const ft = data[r * (rowLen + 1)], s = r * (rowLen + 1) + 1, o = r * rowLen;
+    for (let i = 0; i < rowLen; i++) {
+      const x = data[s + i], a = i >= bpp ? out[o + i - bpp] : 0, b = r ? out[o - rowLen + i] : 0, c = r && i >= bpp ? out[o - rowLen + i - bpp] : 0;
+      let v;
+      switch (ft) {
+        case 1: v = x + a; break;
+        case 2: v = x + b; break;
+        case 3: v = x + ((a + b) >> 1); break;
+        case 4: {
+          const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+          v = x + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
+          break;
+        }
+        default: v = x;
+      }
+      out[o + i] = v & 255;
+    }
+  }
+  return out;
+}
+
+/* ================================================================
+ *  PDF のオブジェクトと字句解析
+ * ================================================================ */
+class PName { constructor(n) { this.n = n; } }
+class PNum { constructor(raw) { this.raw = raw; this.v = +raw; } }
+class PStr { constructor(b) { this.b = b; } }
+class PRef { constructor(n, g) { this.n = n; this.g = g; } }
+class PKw { constructor(k) { this.k = k; } }
+class PStream { constructor(dict, data) { this.dict = dict; this.data = data; } }
+class PDict {
+  constructor() { this.m = new Map(); }
+  get(k) { return this.m.get(k); }
+  has(k) { return this.m.has(k); }
+  set(k, v) { this.m.set(k, v); }
+  delete(k) { this.m.delete(k); }
+}
+const num = (v) => (v instanceof PNum ? v.v : typeof v === "number" ? v : undefined);
+const nameOf = (v) => (v instanceof PName ? v.n : undefined);
+
+const WS = new Uint8Array(256), DL = new Uint8Array(256);
+for (const c of [0, 9, 10, 12, 13, 32]) WS[c] = 1;
+for (const c of "()<>[]{}/%") DL[c.charCodeAt(0)] = 1;
+const RE_NUM = /^[+-]?(\d+\.?\d*|\.\d+)$/, RE_INT = /^\d+$/;
+const ENDSTREAM = latin1ToBytes("endstream");
+
+class Parser {
+  constructor(b, p = 0) { this.b = b; this.p = p; }
+  skip() {
+    const b = this.b, n = b.length;
+    for (;;) {
+      while (this.p < n && WS[b[this.p]]) this.p++;
+      if (this.p < n && b[this.p] === 37) { while (this.p < n && b[this.p] !== 10 && b[this.p] !== 13) this.p++; }
+      else return;
+    }
+  }
+  regular() {
+    const b = this.b, s = this.p;
+    while (this.p < b.length && !WS[b[this.p]] && !DL[b[this.p]]) this.p++;
+    return bytesToLatin1(b, s, this.p);
+  }
+  startsWith(str) {
+    for (let i = 0; i < str.length; i++) if (this.b[this.p + i] !== str.charCodeAt(i)) return false;
+    return true;
+  }
+  value(depth = 0) {
+    if (depth > 400) throw new Error("入れ子が深すぎます");
+    this.skip();
+    const b = this.b;
+    if (this.p >= b.length) throw new Error("ファイルが途中で終わっています");
+    const c = b[this.p];
+    if (c === 47) {
+      this.p++;
+      return new PName(this.regular().replace(/#([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))));
+    }
+    if (c === 40) return this.literal();
+    if (c === 60) {
+      if (b[this.p + 1] === 60) { this.p += 2; return this.dict(depth); }
+      return this.hex();
+    }
+    if (c === 91) {
+      this.p++;
+      const a = [];
+      for (;;) {
+        this.skip();
+        if (this.p >= b.length) throw new Error("ファイルが途中で終わっています");
+        if (b[this.p] === 93) { this.p++; return a; }
+        const v = this.value(depth + 1);
+        if (v instanceof PKw && (v.k === "endobj" || v.k === "stream")) { this.p -= v.k.length; return a; }
+        if (v instanceof PKw && DL[v.k.charCodeAt(0)]) continue;
+        a.push(v);
+      }
+    }
+    if (DL[c]) { this.p++; return new PKw(String.fromCharCode(c)); }
+    const t = this.regular();
+    if (RE_NUM.test(t)) {
+      if (RE_INT.test(t)) {
+        const save = this.p;
+        this.skip();
+        const t2 = this.regular();
+        if (RE_INT.test(t2)) {
+          this.skip();
+          if (b[this.p] === 82) {
+            const nx = b[this.p + 1];
+            if (nx === undefined || WS[nx] || DL[nx]) { this.p++; return new PRef(+t, +t2); }
+          }
+        }
+        this.p = save;
+      }
+      return new PNum(t);
+    }
+    if (t === "true") return true;
+    if (t === "false") return false;
+    if (t === "null") return null;
+    if (t === "") { this.p++; return new PKw("?"); }
+    return new PKw(t);
+  }
+  dict(depth) {
+    const d = new PDict(), b = this.b;
+    for (;;) {
+      this.skip();
+      if (this.p >= b.length) throw new Error("ファイルが途中で終わっています");
+      if (b[this.p] === 62) { this.p += b[this.p + 1] === 62 ? 2 : 1; return d; }
+      const k = this.value(depth + 1);
+      if (!(k instanceof PName)) {
+        if (k instanceof PKw && (k.k === "endobj" || k.k === "stream")) { this.p -= k.k.length; return d; }
+        continue;
+      }
+      this.skip();
+      if (b[this.p] === 62) { d.set(k.n, null); continue; }
+      const v = this.value(depth + 1);
+      if (v instanceof PKw && (v.k === "endobj" || v.k === "stream")) { this.p -= v.k.length; return d; }
+      d.set(k.n, v);
+    }
+  }
+  literal() {
+    const b = this.b, out = [];
+    let p = this.p + 1, depth = 1;
+    while (p < b.length) {
+      let c = b[p++];
+      if (c === 92) {
+        c = b[p++];
+        switch (c) {
+          case 110: out.push(10); break;
+          case 114: out.push(13); break;
+          case 116: out.push(9); break;
+          case 98: out.push(8); break;
+          case 102: out.push(12); break;
+          case 13: if (b[p] === 10) p++; break;
+          case 10: break;
+          default:
+            if (c >= 48 && c <= 55) {
+              let v = c - 48;
+              for (let k = 0; k < 2 && b[p] >= 48 && b[p] <= 55; k++) v = v * 8 + b[p++] - 48;
+              out.push(v & 255);
+            } else if (c !== undefined) out.push(c);
+        }
+      } else if (c === 40) { depth++; out.push(c); }
+      else if (c === 41) { if (--depth === 0) break; out.push(c); }
+      else if (c === 13) { out.push(10); if (b[p] === 10) p++; }
+      else out.push(c);
+    }
+    this.p = p;
+    return new PStr(Uint8Array.from(out));
+  }
+  hex() {
+    const b = this.b, out = [];
+    let p = this.p + 1, hi = -1;
+    for (; p < b.length && b[p] !== 62; p++) {
+      const c = b[p];
+      let v;
+      if (c >= 48 && c <= 57) v = c - 48;
+      else if (c >= 65 && c <= 70) v = c - 55;
+      else if (c >= 97 && c <= 102) v = c - 87;
+      else continue;
+      if (hi < 0) hi = v; else { out.push(hi * 16 + v); hi = -1; }
+    }
+    if (hi >= 0) out.push(hi * 16);
+    this.p = p + 1;
+    return new PStr(Uint8Array.from(out));
+  }
+}
+
+function filterList(dict, resolve) {
+  const f = resolve(dict.get("Filter")), p = resolve(dict.get("DecodeParms") ?? dict.get("DP"));
+  const fs = f == null ? [] : Array.isArray(f) ? f : [f];
+  const ps = Array.isArray(p) ? p : [p];
+  return fs.map((x, i) => [nameOf(resolve(x)), resolve(ps[i])]);
+}
+function decodeStream(dict, data, resolve) {
+  for (const [name, parm] of filterList(dict, resolve)) {
+    if (name === "FlateDecode" || name === "Fl") data = unpredict(inflate(data), parm);
+    else if (name === "Crypt") continue;
+    else throw new Error(`未対応の圧縮形式 (${name})`);
+  }
+  return data;
+}
+
+/* ================================================================
+ *  PDF 文書の読み込み (相互参照表・相互参照ストリーム・オブジェクトストリーム)
+ * ================================================================ */
+class PdfDoc {
+  constructor(buf) {
+    this.buf = buf;
+    this.xref = new Map();      // 番号 -> {t:1, off, gen} | {t:2, stm, idx} | {t:0}
+    this.trailer = new PDict();
+    this.cache = new Map();
+    this.stmCache = new Map();
+    this.loading = new Set();
+    this.crypt = null;
+    this.scanMap = null;
+    this.repaired = false;
+    const head = bytesToLatin1(buf, 0, Math.min(buf.length, 1024));
+    const h = head.indexOf("%PDF-");
+    this.shift = Math.max(0, h);
+    const m = /%PDF-(\d\.\d)/.exec(head);
+    this.version = m ? m[1] : "1.7";
+  }
+  resolve(v) {
+    for (let i = 0; v instanceof PRef && i < 32; i++) { const e = this.getEntry(v.n); v = e ? e.value : null; }
+    return v;
+  }
+  load() {
+    try { this.readXrefChain(); } catch (e) { this.xref.clear(); this.trailer = new PDict(); }
+    if (!(this.trailer.get("Root") instanceof PRef)) this.rebuild();
+    if (!this.trailer.get("Root")) throw new UserError("PDF の構造を読み取れませんでした。ファイルが壊れている可能性があります。");
+  }
+  readXrefChain() {
+    const b = this.buf, tailStart = Math.max(0, b.length - 4096), tail = bytesToLatin1(b, tailStart);
+    const i = tail.lastIndexOf("startxref");
+    if (i < 0) throw new Error("startxref がありません");
+    const m = /startxref\s+(\d+)/.exec(tail.slice(i));
+    if (!m) throw new Error("startxref が不正です");
+    let off = +m[1];
+    const seen = new Set();
+    while (off != null && !seen.has(off)) {
+      seen.add(off);
+      let tr = null;
+      for (const o of new Set([off, off + this.shift])) { try { tr = this.readSection(o); break; } catch (e) { /* 次を試す */ } }
+      if (!tr) throw new Error("相互参照を読めません");
+      for (const [k, v] of tr.m) if (!this.trailer.has(k) && k !== "Prev" && k !== "XRefStm") this.trailer.set(k, v);
+      const xs = num(tr.get("XRefStm"));
+      if (xs != null && !seen.has(xs)) { seen.add(xs); try { this.readSection(xs); } catch (e) { /* 無視 */ } }
+      off = num(tr.get("Prev"));
+    }
+  }
+  readSection(off) {
+    const p = new Parser(this.buf, off);
+    p.skip();
+    if (p.startsWith("xref")) { p.p += 4; return this.readTable(p); }
+    const o = this.parseAt(off, null);
+    if (!(o.value instanceof PStream) || nameOf(o.value.dict.get("Type")) !== "XRef") throw new Error("相互参照ストリームではありません");
+    this.readXrefStream(o.value);
+    return o.value.dict;
+  }
+  readTable(p) {
+    for (;;) {
+      p.skip();
+      const tok = p.regular();
+      if (tok === "trailer") {
+        const d = p.value();
+        if (!(d instanceof PDict)) throw new Error("trailer が不正です");
+        return d;
+      }
+      if (!RE_INT.test(tok)) throw new Error("相互参照表が不正です");
+      p.skip();
+      const cnt = +p.regular(), start = +tok;
+      for (let i = 0; i < cnt; i++) {
+        p.skip(); const o = p.regular();
+        p.skip(); const g = p.regular();
+        p.skip(); const t = p.regular();
+        if (!RE_INT.test(o) || !RE_INT.test(g)) throw new Error("相互参照表が不正です");
+        const n = start + i;
+        if (!this.xref.has(n)) this.xref.set(n, t === "n" ? { t: 1, off: +o, gen: +g } : { t: 0 });
+      }
+    }
+  }
+  readXrefStream(s) {
+    const d = s.dict, data = decodeStream(d, s.data, (v) => this.resolve(v));
+    const W = (this.resolve(d.get("W")) || []).map((x) => num(this.resolve(x)) || 0);
+    const size = num(this.resolve(d.get("Size"))) || 0;
+    const index = this.resolve(d.get("Index"));
+    const idx = Array.isArray(index) ? index.map((x) => num(x)) : [0, size];
+    const ew = W[0] + W[1] + W[2];
+    let q = 0;
+    const rd = (w) => { let v = 0; for (let k = 0; k < w; k++) v = v * 256 + data[q++]; return v; };
+    for (let j = 0; j + 1 < idx.length; j += 2) {
+      for (let i = 0; i < idx[j + 1]; i++) {
+        if (q + ew > data.length) return;
+        const type = W[0] ? rd(W[0]) : 1, f2 = rd(W[1]), f3 = rd(W[2]), n = idx[j] + i;
+        if (this.xref.has(n)) continue;
+        if (type === 1) this.xref.set(n, { t: 1, off: f2, gen: f3 });
+        else if (type === 2) this.xref.set(n, { t: 2, stm: f2, idx: f3 });
+        else if (type === 0) this.xref.set(n, { t: 0 });
+      }
+    }
+  }
+  /* off にある「n g obj ... endobj」を読む。want が null でなければ番号を照合する */
+  parseAt(off, want) {
+    const b = this.buf, p = new Parser(b, off);
+    const a = p.value(), g = p.value(), kw = p.value();
+    if (!(a instanceof PNum) || !(g instanceof PNum) || !(kw instanceof PKw && kw.k === "obj")) throw new Error("オブジェクトではありません");
+    if (want != null && a.v !== want) throw new Error("番号が一致しません");
+    let v = p.value();
+    if (v instanceof PKw && v.k === "endobj") v = null;
+    else if (v instanceof PDict) {
+      p.skip();
+      if (p.startsWith("stream")) {
+        let s = p.p + 6;
+        if (b[s] === 13) s++;
+        if (b[s] === 10) s++;
+        let len = null, end = null;
+        try { len = num(this.resolve(v.get("Length"))); } catch (e) { len = null; }
+        if (len != null && len >= 0 && s + len <= b.length) {
+          const q = new Parser(b, s + len);
+          q.skip();
+          if (q.startsWith("endstream")) end = s + len;
+        }
+        if (end == null) {
+          const k = indexOfBytes(b, ENDSTREAM, s);
+          if (k < 0) throw new Error("endstream がありません");
+          end = k;
+          if (b[end - 1] === 10 && end > s) end--;
+          if (b[end - 1] === 13 && end > s) end--;
+        }
+        v = new PStream(v, b.subarray(s, end));
+      }
+    }
+    return { n: a.v, gen: g.v, value: v, enc: true };
+  }
+  tryParse(off, n) {
+    for (const o of new Set([off + this.shift, off])) {
+      try { return this.parseAt(o, n); } catch (e) { /* 次を試す */ }
+    }
+    return null;
+  }
+  getEntry(n) {
+    if (this.cache.has(n)) return this.cache.get(n);
+    if (this.loading.has(n)) return null;
+    this.loading.add(n);
+    let r = null;
+    try {
+      const e = this.xref.get(n);
+      if (e && e.t === 1) r = this.tryParse(e.off, n);
+      else if (e && e.t === 2) { try { r = this.fromObjStm(e.stm, e.idx, n); } catch (err) { r = null; } }
+      if (!r && !(e && e.t === 2)) {
+        const off = this.scan().get(n);
+        if (off != null) { try { r = this.parseAt(off, n); } catch (err) { r = null; } }
+      }
+    } finally {
+      this.loading.delete(n);
+    }
+    this.cache.set(n, r);
+    return r;
+  }
+  objStm(stmNum) {
+    let st = this.stmCache.get(stmNum);
+    if (st) return st;
+    const e = this.getEntry(stmNum);
+    if (!e || !(e.value instanceof PStream)) throw new Error("オブジェクトストリームがありません");
+    const d = e.value.dict;
+    let data = e.value.data;
+    if (this.crypt) data = this.crypt.decryptStream(data, e.n, e.gen, d);
+    data = decodeStream(d, data, (v) => this.resolve(v));
+    const N = num(this.resolve(d.get("N"))) || 0, first = num(this.resolve(d.get("First"))) || 0;
+    const p = new Parser(data, 0), hdr = [];
+    for (let i = 0; i < N; i++) {
+      const on = p.value(), oo = p.value();
+      if (!(on instanceof PNum) || !(oo instanceof PNum)) break;
+      hdr.push([on.v, oo.v]);
+    }
+    st = { data, first, hdr };
+    this.stmCache.set(stmNum, st);
+    return st;
+  }
+  fromObjStm(stmNum, idx, n) {
+    const st = this.objStm(stmNum);
+    let h = st.hdr[idx];
+    if (!h || h[0] !== n) h = st.hdr.find((x) => x[0] === n);
+    if (!h) return null;
+    const v = new Parser(st.data, st.first + h[1]).value();
+    return { n, gen: 0, value: v, enc: false };
+  }
+  scan() {
+    if (this.scanMap) return this.scanMap;
+    const m = new Map(), s = bytesToLatin1(this.buf);
+    const re = /(^|[^0-9])(\d{1,10})[\x00\t\n\f\r ]+(\d{1,5})[\x00\t\n\f\r ]+obj(?![A-Za-z])/g;
+    let r;
+    while ((r = re.exec(s))) m.set(+r[2], r.index + r[1].length);
+    this.scanMap = m;
+    this.scanText = s;
+    return m;
+  }
+  /* 相互参照が壊れているとき、ファイル全体を走査して組み立て直す */
+  rebuild() {
+    this.repaired = true;
+    const m = this.scan(), s = this.scanText;
+    this.xref.clear(); this.cache.clear(); this.stmCache.clear();
+    for (const [n, off] of m) this.xref.set(n, { t: 1, off, gen: 0 });
+    let tr = null;
+    for (let i = s.lastIndexOf("trailer"); i >= 0 && !tr; i = s.lastIndexOf("trailer", i - 1)) {
+      try {
+        const d = new Parser(this.buf, i + 7).value();
+        if (d instanceof PDict && d.get("Root")) tr = d;
+      } catch (e) { /* 次を試す */ }
+    }
+    const xrefStreams = [];
+    for (const [n] of m) {
+      const e = this.getEntry(n);
+      if (e && e.value instanceof PStream && nameOf(e.value.dict.get("Type")) === "XRef") xrefStreams.push([m.get(n), e.value]);
+    }
+    xrefStreams.sort((a, b) => b[0] - a[0]);
+    for (const [, st] of xrefStreams) {
+      try { this.readXrefStream(st); } catch (e) { /* 無視 */ }
+      if (!tr && st.dict.get("Root")) tr = st.dict;
+    }
+    if (!tr) {
+      tr = new PDict();
+      for (const [n] of m) {
+        const e = this.getEntry(n), v = e && e.value;
+        if (!(v instanceof PDict)) continue;
+        if (nameOf(v.get("Type")) === "Catalog") tr.set("Root", new PRef(n, e.gen));
+        if (nameOf(v.get("Filter")) === "Standard" && v.get("O") && v.get("U")) tr.set("Encrypt", new PRef(n, e.gen));
+      }
+    }
+    this.trailer = new PDict();
+    for (const [k, v] of tr.m) if (k !== "Prev" && k !== "XRefStm") this.trailer.set(k, v);
+    this.cache.clear();
+  }
+  /* 組み立て直したとき: オブジェクトストリームの中身を番号表に加える */
+  addObjStmEntries() {
+    for (const [n, e] of [...this.xref]) {
+      if (e.t !== 1) continue;
+      const o = this.getEntry(n);
+      if (!o || !(o.value instanceof PStream) || nameOf(o.value.dict.get("Type")) !== "ObjStm") continue;
+      try {
+        this.objStm(n).hdr.forEach(([on], i) => { if (!this.xref.has(on)) this.xref.set(on, { t: 2, stm: n, idx: i }); });
+      } catch (err) { /* 無視 */ }
+    }
+  }
+}
+
+/* ================================================================
+ *  標準セキュリティハンドラ (ISO 32000-1 7.6.3、ISO 32000-2 7.6.4)
+ * ================================================================ */
+const PAD = hexToBytes("28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A");
+
+function hash2B(pw, salt, ud) {
+  let K = sha256(concat(pw, salt, ud));
+  for (let i = 0; ;) {
+    const blk = concat(pw, K, ud), K1 = new Uint8Array(blk.length * 64);
+    for (let j = 0; j < 64; j++) K1.set(blk, j * blk.length);
+    const E = AES.cbcEncrypt(K.subarray(0, 16), K.subarray(16, 32), K1);
+    let sum = 0;
+    for (let j = 0; j < 16; j++) sum += E[j];
+    K = [sha256, sha384, sha512][sum % 3](E);
+    i++;
+    if (i >= 64 && E[E.length - 1] <= i - 32) break;
+  }
+  return K.subarray(0, 32);
+}
+
+class Crypt {
+  constructor(doc, ed, id0) {
+    const g = (k) => doc.resolve(ed.get(k));
+    const filter = nameOf(g("Filter"));
+    if (filter !== "Standard") {
+      throw new UserError(`この暗号化方式 (${filter || "不明"}) には対応していません。証明書で暗号化された PDF はパスワードでは解除できません。`);
+    }
+    const bytesOf = (v) => (v instanceof PStr ? v.b : EMPTY);
+    this.doc = doc;
+    this.V = num(g("V")) || 0;
+    this.R = num(g("R")) || 2;
+    this.O = bytesOf(g("O")); this.U = bytesOf(g("U"));
+    this.OE = bytesOf(g("OE")); this.UE = bytesOf(g("UE"));
+    this.P = num(g("P")) | 0;
+    this.encMeta = g("EncryptMetadata") !== false;
+    this.id0 = id0;
+    if (this.R > 6 || this.R < 2) throw new UserError(`この暗号化のリビジョン (R${this.R}) には対応していません。`);
+    if (this.V >= 4) {
+      const cf = g("CF");
+      this.method = (name) => {
+        if (!name || name === "Identity") return "none";
+        const f = cf instanceof PDict ? doc.resolve(cf.get(name)) : null;
+        const cfm = f instanceof PDict ? nameOf(doc.resolve(f.get("CFM"))) : undefined;
+        if (cfm === "V2") return "rc4";
+        if (cfm === "AESV2") return "aes128";
+        if (cfm === "AESV3") return "aes256";
+        if (cfm === "None" || cfm === undefined) return "none";
+        throw new UserError(`未対応の暗号フィルター (${cfm}) です。`);
+      };
+      this.stm = this.method(nameOf(g("StmF")));
+      this.str = this.method(nameOf(g("StrF")));
+      this.eff = ed.has("EFF") ? this.method(nameOf(g("EFF"))) : this.stm;
+    } else {
+      this.method = () => "rc4";
+      this.stm = this.str = this.eff = "rc4";
+    }
+    const lenBits = num(g("Length"));
+    if (this.R >= 5) this.n = 32;
+    else if (this.R === 2 || this.V === 1) this.n = 5;
+    else if (lenBits) this.n = lenBits <= 16 ? lenBits : Math.min(16, Math.max(5, lenBits >> 3));
+    else this.n = this.V >= 4 ? 16 : 5;
+    this.key = null;
+    this.sigSeen = false;
+  }
+  candidates(pw) {
+    const list = [];
+    if (this.R >= 5) {
+      list.push(utf8.encode(pw.normalize("NFKC")).subarray(0, 127), utf8.encode(pw).subarray(0, 127));
+    } else {
+      if ([...pw].every((c) => c.charCodeAt(0) < 256)) list.push(latin1ToBytes(pw));
+      list.push(utf8.encode(pw));
+    }
+    const seen = new Set();
+    return list.filter((b) => { const k = b.join(","); if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  pad32(p) {
+    const o = new Uint8Array(32), m = Math.min(32, p.length);
+    o.set(p.subarray(0, m)); o.set(PAD.subarray(0, 32 - m), m);
+    return o;
+  }
+  key4(p) {
+    const P = this.P;
+    const parts = [this.pad32(p), this.O.subarray(0, 32), Uint8Array.of(P & 255, (P >> 8) & 255, (P >> 16) & 255, (P >>> 24) & 255), this.id0];
+    if (this.R >= 4 && !this.encMeta) parts.push(Uint8Array.of(255, 255, 255, 255));
+    let h = md5(concat(...parts));
+    if (this.R >= 3) for (let i = 0; i < 50; i++) h = md5(h.subarray(0, this.n));
+    return h.slice(0, this.n);
+  }
+  checkU(key) {
+    if (this.R === 2) return equalBytes(rc4(key, PAD), this.U, 32);
+    let x = rc4(key, md5(concat(PAD, this.id0)));
+    for (let i = 1; i <= 19; i++) x = rc4(key.map((b) => b ^ i), x);
+    return equalBytes(x, this.U, 16);
+  }
+  ownerToUser(p) {
+    let h = md5(this.pad32(p));
+    if (this.R >= 3) for (let i = 0; i < 50; i++) h = md5(h);
+    const k = h.slice(0, this.n);
+    if (this.R === 2) return rc4(k, this.O.subarray(0, 32));
+    let x = this.O.slice(0, 32);
+    for (let i = 19; i >= 0; i--) x = rc4(k.map((b) => b ^ i), x);
+    return x;
+  }
+  key56(p, owner) {
+    const U = this.U, O = this.O;
+    if (U.length < 48 || O.length < 48) return null;
+    const H = (salt, ud) => (this.R === 5 ? sha256(concat(p, salt, ud)) : hash2B(p, salt, ud));
+    const zero = new Uint8Array(16);
+    if (!owner) {
+      if (!equalBytes(H(U.subarray(32, 40), EMPTY), U, 32)) return null;
+      return AES.cbcDecrypt(H(U.subarray(40, 48), EMPTY), zero, this.UE.subarray(0, 32));
+    }
+    const ud = U.subarray(0, 48);
+    if (!equalBytes(H(O.subarray(32, 40), ud), O, 32)) return null;
+    return AES.cbcDecrypt(H(O.subarray(40, 48), ud), zero, this.OE.subarray(0, 32));
+  }
+  /* 成功すれば "user" か "owner" を返す */
+  authenticate(pw) {
+    for (const p of this.candidates(pw)) {
+      if (this.R >= 5) {
+        let k = this.key56(p, false);
+        if (k) { this.key = k; return "user"; }
+        k = this.key56(p, true);
+        if (k) { this.key = k; return "owner"; }
+      } else {
+        let k = this.key4(p);
+        if (this.checkU(k)) { this.key = k; return "user"; }
+        k = this.key4(this.ownerToUser(p));
+        if (this.checkU(k)) { this.key = k; return "owner"; }
+      }
+    }
+    return null;
+  }
+  objKey(n, g, aes) {
+    const k = this.key, s = new Uint8Array(k.length + 5 + (aes ? 4 : 0));
+    s.set(k);
+    s[k.length] = n & 255; s[k.length + 1] = (n >> 8) & 255; s[k.length + 2] = (n >> 16) & 255;
+    s[k.length + 3] = g & 255; s[k.length + 4] = (g >> 8) & 255;
+    if (aes) s.set([0x73, 0x41, 0x6c, 0x54], k.length + 5);
+    return md5(s).subarray(0, Math.min(k.length + 5, 16));
+  }
+  run(method, data, n, g) {
+    switch (method) {
+      case "rc4": return rc4(this.objKey(n, g, false), data);
+      case "aes128": return aesDecryptPdf(this.objKey(n, g, true), data);
+      case "aes256": return aesDecryptPdf(this.key, data);
+      default: return data;
+    }
+  }
+  decryptString(b, n, g) { return this.run(this.str, b, n, g); }
+  decryptStream(data, n, g, dict) {
+    const doc = this.doc, type = nameOf(doc.resolve(dict.get("Type")));
+    if (type === "XRef") return data;
+    if (type === "Metadata" && !this.encMeta && this.V >= 4) return data;
+    const fl = filterList(dict, (v) => doc.resolve(v));
+    if (fl.length && fl[0][0] === "Crypt") {
+      const nm = fl[0][1] instanceof PDict ? nameOf(fl[0][1].get("Name")) : undefined;
+      return this.run(this.method(nm || "Identity"), data, n, g);
+    }
+    return this.run(type === "EmbeddedFile" ? this.eff : this.stm, data, n, g);
+  }
+  describe() {
+    const m = this.stm !== "none" ? this.stm : this.str;
+    const label = { rc4: `RC4 ${this.n * 8} ビット`, aes128: "AES 128 ビット", aes256: "AES 256 ビット", none: "なし" }[m];
+    return `${label} (リビジョン ${this.R})`;
+  }
+  restrictions() {
+    const bit = (k) => (this.P >>> (k - 1)) & 1;
+    const r = [];
+    if (!bit(3)) r.push("印刷");
+    else if (this.R >= 3 && !bit(12)) r.push("高品質印刷");
+    if (!bit(4)) r.push("内容の変更");
+    if (!bit(5)) r.push("コピー");
+    if (!bit(6)) r.push("注釈");
+    if (this.R >= 3 && !bit(9) && !bit(6)) r.push("フォーム入力");
+    if (this.R >= 3 && !bit(11) && !bit(4)) r.push("ページの挿入・削除・回転");
+    return r;
+  }
+}
+
+function decryptValue(v, n, g, c) {
+  if (v instanceof PStr) return new PStr(c.decryptString(v.b, n, g));
+  if (Array.isArray(v)) return v.map((x) => decryptValue(x, n, g, c));
+  if (v instanceof PDict) {
+    const t = nameOf(v.get("Type"));
+    const isSig = t === "Sig" || t === "DocTimeStamp" || (v.has("ByteRange") && v.has("Contents") && v.has("Filter"));
+    if (isSig) c.sigSeen = true;
+    const d = new PDict();
+    for (const [k, x] of v.m) d.set(k, isSig && k === "Contents" ? x : decryptValue(x, n, g, c));
+    return d;
+  }
+  if (v instanceof PStream) {
+    const dict = decryptValue(v.dict, n, g, c), data = c.decryptStream(v.data, n, g, v.dict);
+    const f = dict.get("Filter");
+    if (nameOf(f) === "Crypt") { dict.delete("Filter"); dict.delete("DecodeParms"); }
+    else if (Array.isArray(f)) {
+      const i = f.findIndex((x) => nameOf(x) === "Crypt");
+      if (i >= 0) {
+        f.splice(i, 1);
+        const dp = dict.get("DecodeParms");
+        if (Array.isArray(dp)) dp.splice(i, 1);
+        if (!f.length) { dict.delete("Filter"); dict.delete("DecodeParms"); }
+      }
+    }
+    return new PStream(dict, data);
+  }
+  return v;
+}
+
+/* ================================================================
+ *  書き出し (相互参照表つきの通常の PDF。オブジェクトストリームは展開して書く)
+ * ================================================================ */
+const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+function escName(n) {
+  let s = "";
+  for (let i = 0; i < n.length; i++) {
+    const c = n.charCodeAt(i) & 255, ch = n[i];
+    s += c < 0x21 || c > 0x7e || "()<>[]{}/%#".includes(ch) ? "#" + HEX[c] : ch;
+  }
+  return s;
+}
+function ser(v) {
+  if (v === null || v === undefined) return "null";
+  if (v === true) return "true";
+  if (v === false) return "false";
+  if (v instanceof PNum) return v.raw;
+  if (v instanceof PName) return "/" + escName(v.n);
+  if (v instanceof PStr) {
+    const a = new Array(v.b.length);
+    for (let i = 0; i < v.b.length; i++) a[i] = HEX[v.b[i]];
+    return "<" + a.join("") + ">";
+  }
+  if (v instanceof PRef) return `${v.n} ${v.g} R`;
+  if (Array.isArray(v)) return "[" + v.map(ser).join(" ") + "]";
+  if (v instanceof PDict) {
+    const parts = [];
+    for (const [k, x] of v.m) parts.push("/" + escName(k) + " " + ser(x));
+    return "<<" + parts.join(" ") + ">>";
+  }
+  if (v instanceof PKw) return /^[A-Za-z0-9.+\-_*'"]+$/.test(v.k) ? v.k : "null";
+  return "null";
+}
+
+function writePdf(doc, objs) {
+  const chunks = [];
+  let off = 0;
+  const put = (x) => { const b = typeof x === "string" ? latin1ToBytes(x) : x; chunks.push(b); off += b.length; };
+  put(`%PDF-${doc.version}\n%\xe2\xe3\xcf\xd3\n`);
+  const offs = new Map();
+  let maxN = 0;
+  for (const o of objs) {
+    offs.set(o.n, [off, o.gen]);
+    if (o.n > maxN) maxN = o.n;
+    if (o.v instanceof PStream) {
+      const d = new PDict();
+      for (const [k, x] of o.v.dict.m) d.set(k, x);
+      d.set("Length", new PNum(String(o.v.data.length)));
+      put(`${o.n} ${o.gen} obj\n${ser(d)}\nstream\n`);
+      put(o.v.data);
+      put("\nendstream\nendobj\n");
+    } else {
+      put(`${o.n} ${o.gen} obj\n${ser(o.v)}\nendobj\n`);
+    }
+  }
+  const size = maxN + 1, xrefOff = off;
+  const frees = [];
+  for (let i = 1; i < size; i++) if (!offs.has(i)) frees.push(i);
+  const nextFree = new Map(frees.map((f, i) => [f, frees[i + 1] || 0]));
+  const lines = [`xref\n0 ${size}\n`, `${String(frees[0] || 0).padStart(10, "0")} 65535 f\r\n`];
+  for (let i = 1; i < size; i++) {
+    const e = offs.get(i);
+    lines.push(e ? `${String(e[0]).padStart(10, "0")} ${String(e[1]).padStart(5, "0")} n\r\n` : `${String(nextFree.get(i)).padStart(10, "0")} 00001 f\r\n`);
+  }
+  put(lines.join(""));
+  const tr = new PDict();
+  tr.set("Size", new PNum(String(size)));
+  tr.set("Root", doc.trailer.get("Root"));
+  const info = doc.trailer.get("Info");
+  if (info instanceof PRef && offs.has(info.n)) tr.set("Info", info);
+  const id = doc.resolve(doc.trailer.get("ID"));
+  if (Array.isArray(id) && id.length === 2 && id.every((x) => x instanceof PStr)) tr.set("ID", id);
+  put(`trailer\n${ser(tr)}\nstartxref\n${xrefOff}\n%%EOF\n`);
+  return new Blob(chunks, { type: "application/pdf" });
+}
+
+/* ================================================================
+ *  解除の本体
+ * ================================================================ */
+async function unlockPdf(buf, password, onProgress = () => {}) {
+  if (bytesToLatin1(buf, 0, Math.min(buf.length, 1024)).indexOf("%PDF-") < 0) throw new UserError("PDF ファイルではないようです。");
+  const doc = new PdfDoc(buf);
+  doc.load();
+  const encRef = doc.trailer.get("Encrypt");
+  if (!encRef) return { notEncrypted: true };
+  const ed = doc.resolve(encRef);
+  if (!(ed instanceof PDict)) throw new UserError("暗号化の設定を読み取れませんでした。");
+  const id = doc.resolve(doc.trailer.get("ID"));
+  const id0 = Array.isArray(id) && id[0] instanceof PStr ? id[0].b : EMPTY;
+  const crypt = new Crypt(doc, ed, id0);
+  const as = crypt.authenticate(password);
+  if (!as) throw new UserError(password ? "パスワードが違います。" : "パスワードが必要です。");
+
+  doc.crypt = crypt;
+  doc.cache.clear();
+  doc.stmCache.clear();
+  if (doc.repaired) doc.addObjStmEntries();
+  const encNum = encRef instanceof PRef ? encRef.n : -1;
+  const nums = [...doc.xref].filter(([n, e]) => n > 0 && (e.t === 1 || e.t === 2)).map(([n]) => n).sort((a, b) => a - b);
+  const objs = [];
+  for (let i = 0; i < nums.length; i++) {
+    if (i % 200 === 0) { onProgress(i / nums.length); await new Promise((r) => setTimeout(r, 0)); }
+    const n = nums[i];
+    if (n === encNum) continue;
+    const e = doc.getEntry(n);
+    if (!e) continue;
+    let v = e.value;
+    if (v instanceof PStream) {
+      const t = nameOf(doc.resolve(v.dict.get("Type")));
+      if (t === "XRef" || t === "ObjStm") continue;
+    }
+    if (v instanceof PDict && v.has("Linearized")) continue;
+    if (e.enc) v = decryptValue(v, n, e.gen, crypt);
+    objs.push({ n, gen: e.enc ? e.gen : 0, v });
+  }
+  const root = doc.trailer.get("Root");
+  if (!(root instanceof PRef) || !objs.some((o) => o.n === root.n)) throw new UserError("PDF の構造を読み取れませんでした。ファイルが壊れている可能性があります。");
+  onProgress(1);
+  return {
+    blob: writePdf(doc, objs),
+    as,
+    method: crypt.describe(),
+    restrictions: crypt.restrictions(),
+    signed: crypt.sigSeen,
+    repaired: doc.repaired,
+    objects: objs.length,
+  };
+}
+
+/* ================================================================
+ *  画面
+ * ================================================================ */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fileInput = $("file"), drop = $("drop"), list = $("files"), pw = $("pw"), go = $("go"), eye = $("eye");
+  const items = [];
+  let busy = false;
+
+  const fmtSize = (n) => (n < 1e3 ? `${n} B` : n < 1e6 ? `${(n / 1e3).toFixed(1)} kB` : `${(n / 1e6).toFixed(1)} MB`);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  function refresh() {
+    go.disabled = busy || !items.some((it) => it.state !== "done" && it.state !== "info");
+    go.textContent = busy ? "処理中…" : "解除する";
+  }
+  function setState(it, state, text, details = [], link = null) {
+    it.state = state;
+    it.li.className = "item " + state;
+    it.status.textContent = text;
+    it.detail.replaceChildren(...details.map(([t, warn]) => el("li", warn ? "warn" : "", t)));
+    it.actions.replaceChildren(...(link ? [link] : []));
+  }
+  function addFiles(files) {
+    for (const file of files) {
+      const li = el("li", "item"), head = el("div", "item-head");
+      const x = el("button", "item-x", "×");
+      x.type = "button"; x.title = "一覧から外す"; x.setAttribute("aria-label", `${file.name} を一覧から外す`);
+      head.append(el("span", "item-name", file.name), el("span", "item-size", fmtSize(file.size)), x);
+      const it = { file, li, status: el("div", "item-status"), detail: el("ul", "item-detail"), actions: el("div"), state: "wait", url: null };
+      li.append(head, it.status, it.detail, it.actions);
+      x.addEventListener("click", () => {
+        if (busy) return;
+        if (it.url) URL.revokeObjectURL(it.url);
+        items.splice(items.indexOf(it), 1);
+        li.remove();
+        refresh();
+      });
+      setState(it, "wait", "解除を待っています");
+      items.push(it);
+      list.append(li);
+    }
+    refresh();
+  }
+  async function process(it, password) {
+    setState(it, "busy", "読み込み中…");
+    try {
+      const buf = new Uint8Array(await it.file.arrayBuffer());
+      const r = await unlockPdf(buf, password, (p) => { it.status.textContent = `処理中… ${Math.round(p * 100)} %`; });
+      if (r.notEncrypted) { setState(it, "info", "この PDF は暗号化されていません。そのまま開けます。"); return; }
+      if (it.url) URL.revokeObjectURL(it.url);
+      it.url = URL.createObjectURL(r.blob);
+      const base = it.file.name.replace(/\.pdf$/i, "");
+      const a = el("a", "dl", "保存する");
+      a.href = it.url; a.download = `${base}_unlocked.pdf`;
+      const details = [
+        [`暗号: ${r.method}`],
+        [`一致したパスワード: ${r.as === "owner" ? "オーナー (権限) パスワード" : "ユーザー (開く) パスワード"}`],
+        [`解除前の制限: ${r.restrictions.length ? r.restrictions.join("、") : "なし"}`],
+        [`出力: ${fmtSize(r.blob.size)}`],
+      ];
+      if (r.signed) details.push(["電子署名が含まれています。解除した PDF では署名は無効として扱われます。", true]);
+      if (r.repaired) details.push(["ファイルの目次 (相互参照表) が壊れていたため、全体を走査して組み立て直しました。内容を確かめてください。", true]);
+      setState(it, "done", "解除しました", details, a);
+    } catch (e) {
+      if (!(e instanceof UserError)) console.error(e);
+      setState(it, "fail", e instanceof UserError ? e.message : `処理できませんでした (${e.message})`);
+    }
+  }
+  async function runAll() {
+    if (busy) return;
+    busy = true; refresh();
+    const password = pw.value;
+    for (const it of items.slice()) if (it.state !== "done" && it.state !== "info" && items.includes(it)) await process(it, password);
+    busy = false; refresh();
+  }
+
+  fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+  go.addEventListener("click", runAll);
+  pw.addEventListener("keydown", (e) => { if (e.key === "Enter" && !go.disabled) runAll(); });
+  pw.addEventListener("input", () => {
+    for (const it of items) if (it.state === "fail") setState(it, "wait", "解除を待っています");
+    refresh();
+  });
+  eye.addEventListener("click", () => {
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    eye.textContent = show ? "隠す" : "表示";
+    eye.setAttribute("aria-pressed", String(show));
+  });
+  for (const t of ["dragenter", "dragover"]) document.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("active"); });
+  for (const t of ["dragleave", "dragend"]) document.addEventListener(t, (e) => { if (!e.relatedTarget) drop.classList.remove("active"); });
+  document.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("active");
+    if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  refresh();
+})();
+</script>
+</body>
+</html>
