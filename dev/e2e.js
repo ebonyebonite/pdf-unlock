@@ -15,7 +15,8 @@ const path = require("path"), fs = require("fs");
   page.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url())) errors.push("通信が発生: " + r.url()); });
   const results = [];
   for (const c of cases) {
-    await page.goto("file://" + path.resolve(__dirname, "..", "index.html"));
+    await page.goto("about:blank");
+    await page.goto("file://" + path.resolve(__dirname, "..", "index.html") + "#unlock");
     await page.setInputFiles("#file", path.join(src, c.file));
     await page.fill("#pw", c.pw);
     const t0 = Date.now();

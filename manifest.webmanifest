@@ -1,7 +1,7 @@
 {
-  "name": "PDF パスワード解除",
-  "short_name": "PDF 解除",
-  "description": "パスワードがわかっている PDF の暗号化を、端末の中だけで外す",
+  "name": "PDF ツール",
+  "short_name": "PDF ツール",
+  "description": "PDF の結合・分割・圧縮・回転・透かし・パスワードの設定や解除を、端末の中だけで行う",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

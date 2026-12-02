@@ -7,7 +7,7 @@ const path = require("path");
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ acceptDownloads: true });
   const page = await ctx.newPage();
-  await page.goto("http://localhost:8790/");
+  await page.goto("http://localhost:8790/#unlock");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await ctx.setOffline(true);

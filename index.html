@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1f5f8b">
-<title>PDF パスワード解除</title>
+<title>PDF ツール</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f5f8b'/%3E%3Cpath d='M22 28v-6a10 10 0 0 1 19-4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3Crect x='16' y='28' width='32' height='24' rx='4' fill='%23fff'/%3E%3C/svg%3E">
 <style>
@@ -27,9 +27,17 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
-main { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; }
+[hidden] { display: none !important; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
 h1 { font-size: 1.5rem; margin: 0 0 6px; letter-spacing: .02em; }
-.lead { margin: 0 0 20px; color: var(--muted); font-size: .95rem; }
+h2 { font-size: 1.15rem; margin: 0 0 2px; }
+.lead { margin: 0 0 12px; color: var(--muted); font-size: .95rem; }
+.tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0 0 16px; }
+.tool { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); text-decoration: none; font-size: .9rem; font-weight: 600; }
+.tool:hover { border-color: var(--accent); }
+.tool[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tool-desc { margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .drop { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 26px 12px; border: 2px dashed var(--line); border-radius: 10px; background: var(--drop); cursor: pointer; text-align: center; transition: background .15s, border-color .15s; }
 .drop:hover, .drop.active { background: var(--drop-active); border-color: var(--accent); }
@@ -44,22 +52,41 @@ h1 { font-size: 1.5rem; margin: 0 0 6px; letter-spacing: .02em; }
 .item-size { color: var(--muted); font-size: .8rem; white-space: nowrap; }
 .item-x { border: 0; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 2px 4px; cursor: pointer; border-radius: 4px; }
 .item-x:hover { color: var(--text); background: var(--drop); }
+.item-x:disabled { opacity: .4; cursor: default; }
+.item-move { display: none; }
+.ordered .item-move { display: inline-block; }
 .item-status { font-size: .9rem; margin-top: 2px; color: var(--muted); }
-.item.done .item-status { color: var(--ok); }
-.item.fail .item-status { color: var(--ng); }
+.item-status:empty { display: none; }
+.item.done .item-status, .result.done .item-status { color: var(--ok); }
+.item.fail .item-status, .result.fail .item-status { color: var(--ng); }
 .item.info .item-status { color: var(--warn); }
 .item-detail { margin: 6px 0 0; padding: 0; list-style: none; font-size: .82rem; color: var(--muted); }
+.item-detail:empty { display: none; }
 .item-detail li::before { content: "・"; }
 .item-detail .warn { color: var(--warn); }
 .dl { display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 8px; background: var(--ok); color: var(--card); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 14px; margin-top: 16px; }
+.opt { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: .9rem; min-width: 0; }
+.opts .hint { grid-column: 1 / -1; margin: 0; }
+fieldset.opt { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0; }
+fieldset.opt legend { padding: 0 4px; }
+.chk { font-weight: 400; display: flex; align-items: center; gap: 6px; }
+.opt input[type="text"], .opt input[type="number"], .opt input[type="password"], .opt select, .pw input {
+  font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); min-width: 0; width: 100%;
+}
+.opt input[type="color"] { width: 100%; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.opt input[type="file"] { font: inherit; font-weight: 400; font-size: .85rem; max-width: 100%; }
+.opt input:focus, .opt select:focus, .pw input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
 .field { display: block; margin-top: 16px; font-weight: 600; font-size: .95rem; }
 .pw { display: flex; gap: 6px; margin-top: 4px; }
-.pw input { flex: 1; min-width: 0; font: inherit; font-weight: 400; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
-.pw input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.pw input { flex: 1; padding: 9px 11px; }
 .pw button { font: inherit; font-size: .85rem; font-weight: 400; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); cursor: pointer; }
-.hint { margin: 8px 0 0; font-size: .82rem; color: var(--muted); }
+.hint { margin: 8px 0 0; font-size: .82rem; color: var(--muted); font-weight: 400; }
 .primary { display: block; width: 100%; margin-top: 16px; padding: 11px; font: inherit; font-weight: 700; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text); cursor: pointer; }
 .primary:disabled { opacity: .45; cursor: default; }
+.result { margin-top: 12px; }
+.result:empty { display: none; }
+.result.done, .result.fail, .result.busy { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 footer { margin-top: 22px; font-size: .8rem; color: var(--muted); }
 footer p { margin: 0 0 6px; }
 .badge { display: inline-block; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); font-size: .75rem; color: var(--muted); margin-bottom: 14px; }
@@ -67,30 +94,40 @@ footer p { margin: 0 0 6px; }
 </head>
 <body>
 <main>
-  <h1>PDF パスワード解除</h1>
-  <p class="lead">パスワードがわかっている PDF から暗号化を外し、パスワードなしで開ける PDF として保存します。処理はこの端末のブラウザの中だけで行い、ファイルもパスワードもどこにも送信しません。</p>
+  <h1>PDF ツール</h1>
+  <p class="lead">PDF の結合・分割・圧縮・回転・透かし・パスワードの設定や解除などを、この端末のブラウザの中だけで行います。ファイルもパスワードもどこにも送信しません。</p>
   <span class="badge" id="badge">オフライン動作</span>
 
+  <nav class="tools" id="tools" aria-label="道具"></nav>
+
   <section class="card">
+    <h2 id="tool-title"></h2>
+    <p class="tool-desc" id="tool-desc"></p>
     <label class="drop" id="drop">
       <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
-      <span class="drop-main">PDF を選ぶ</span>
-      <span class="drop-sub">またはここにドラッグ&amp;ドロップ (複数可)</span>
+      <span class="drop-main" id="drop-main">PDF を選ぶ</span>
+      <span class="drop-sub" id="drop-sub">またはここにドラッグ&amp;ドロップ (複数可)</span>
     </label>
+    <p class="hint" id="order-hint" hidden>↑ ↓ で順番を入れ替えられます。</p>
     <ul class="files" id="files"></ul>
 
-    <label class="field" for="pw">パスワード</label>
-    <div class="pw">
-      <input type="password" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
-      <button type="button" id="eye" aria-pressed="false">表示</button>
+    <div class="opts" id="opts" hidden></div>
+
+    <div id="pw-wrap">
+      <label class="field" for="pw" id="pw-label">パスワード</label>
+      <div class="pw">
+        <input type="password" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <button type="button" id="eye" aria-pressed="false">表示</button>
+      </div>
+      <p class="hint" id="pw-hint"></p>
     </div>
-    <p class="hint">開くときのパスワード (ユーザーパスワード) と、権限のパスワード (オーナーパスワード) のどちらでも解除できます。パスワードなしで開けて印刷やコピーだけが制限されている PDF は、空欄のまま解除できます。</p>
-    <button class="primary" id="go" disabled>解除する</button>
+    <button class="primary" id="go" disabled>実行する</button>
+    <div class="result" id="result" aria-live="polite"></div>
   </section>
 
   <footer>
-    <p>対応: PDF 標準セキュリティ (RC4 40 / 128 ビット、AES 128 / 256 ビット)。証明書で暗号化された PDF には対応していません。</p>
-    <p>電子署名付きの PDF は、解除すると署名が無効になります。</p>
+    <p>パスワードの解除の対応: PDF 標準セキュリティ (RC4 40 / 128 ビット、AES 128 / 256 ビット)。証明書で暗号化された PDF には対応していません。</p>
+    <p>電子署名付きの PDF は、どの道具で処理しても署名は無効になります。</p>
     <p>このページは外部と通信しないよう設定してあります。ページを保存すれば、ネットにつながっていない端末でも使えます。</p>
   </footer>
 </main>
@@ -1232,27 +1269,52 @@ function ser(v) {
   return "null";
 }
 
-function writePdf(doc, objs) {
+/* PDF の AES (AESV3): 先頭に乱数の IV、末尾に PKCS#7 の詰め物 */
+function aesEncryptPdf(key, data) {
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+  const pad = 16 - (data.length % 16), p = new Uint8Array(data.length + pad);
+  p.set(data); p.fill(pad, data.length);
+  return concat(iv, AES.cbcEncrypt(key, iv, p));
+}
+function encryptValue(v, key) {
+  if (v instanceof PStr) return new PStr(aesEncryptPdf(key, v.b));
+  if (Array.isArray(v)) return v.map((x) => encryptValue(x, key));
+  if (v instanceof PDict) {
+    const t = nameOf(v.get("Type"));
+    const isSig = t === "Sig" || t === "DocTimeStamp" || (v.has("ByteRange") && v.has("Contents") && v.has("Filter"));
+    const d = new PDict();
+    for (const [k, x] of v.m) d.set(k, isSig && k === "Contents" ? x : encryptValue(x, key));
+    return d;
+  }
+  if (v instanceof PStream) return new PStream(encryptValue(v.dict, key), aesEncryptPdf(key, v.data));
+  return v;
+}
+
+/* objs: [{n, gen, v}]。enc を渡すと AES-256 で暗号化して書く */
+function serializePdf({ version, objs, root, info, id, enc }) {
   const chunks = [];
   let off = 0;
   const put = (x) => { const b = typeof x === "string" ? latin1ToBytes(x) : x; chunks.push(b); off += b.length; };
-  put(`%PDF-${doc.version}\n%\xe2\xe3\xcf\xd3\n`);
+  put(`%PDF-${version}\n%\xe2\xe3\xcf\xd3\n`);
   const offs = new Map();
   let maxN = 0;
-  for (const o of objs) {
-    offs.set(o.n, [off, o.gen]);
-    if (o.n > maxN) maxN = o.n;
-    if (o.v instanceof PStream) {
+  const writeObj = (n, gen, v) => {
+    offs.set(n, [off, gen]);
+    if (n > maxN) maxN = n;
+    if (v instanceof PStream) {
       const d = new PDict();
-      for (const [k, x] of o.v.dict.m) d.set(k, x);
-      d.set("Length", new PNum(String(o.v.data.length)));
-      put(`${o.n} ${o.gen} obj\n${ser(d)}\nstream\n`);
-      put(o.v.data);
+      for (const [k, x] of v.dict.m) d.set(k, x);
+      d.set("Length", new PNum(String(v.data.length)));
+      put(`${n} ${gen} obj\n${ser(d)}\nstream\n`);
+      put(v.data);
       put("\nendstream\nendobj\n");
     } else {
-      put(`${o.n} ${o.gen} obj\n${ser(o.v)}\nendobj\n`);
+      put(`${n} ${gen} obj\n${ser(v)}\nendobj\n`);
     }
-  }
+  };
+  for (const o of objs) writeObj(o.n, o.gen, enc ? encryptValue(o.v, enc.key) : o.v);
+  let encRef = null;
+  if (enc) { encRef = new PRef(maxN + 1, 0); writeObj(encRef.n, 0, enc.dict); }
   const size = maxN + 1, xrefOff = off;
   const frees = [];
   for (let i = 1; i < size; i++) if (!offs.has(i)) frees.push(i);
@@ -1265,41 +1327,204 @@ function writePdf(doc, objs) {
   put(lines.join(""));
   const tr = new PDict();
   tr.set("Size", new PNum(String(size)));
-  tr.set("Root", doc.trailer.get("Root"));
-  const info = doc.trailer.get("Info");
+  tr.set("Root", root);
   if (info instanceof PRef && offs.has(info.n)) tr.set("Info", info);
-  const id = doc.resolve(doc.trailer.get("ID"));
   if (Array.isArray(id) && id.length === 2 && id.every((x) => x instanceof PStr)) tr.set("ID", id);
+  if (encRef) tr.set("Encrypt", encRef);
   put(`trailer\n${ser(tr)}\nstartxref\n${xrefOff}\n%%EOF\n`);
   return new Blob(chunks, { type: "application/pdf" });
 }
 
+function writePdf(doc, objs) {
+  const info = doc.trailer.get("Info");
+  return serializePdf({ version: doc.version, objs, root: doc.trailer.get("Root"), info: info instanceof PRef ? info : null, id: doc.resolve(doc.trailer.get("ID")) });
+}
+
 /* ================================================================
- *  解除の本体
+ *  パスワードをかける (標準セキュリティハンドラ R6、AES-256。ISO 32000-2 7.6.4.4)
  * ================================================================ */
-async function unlockPdf(buf, password, onProgress = () => {}) {
+const PERM = { print: 1 << 2, modify: 1 << 3, copy: 1 << 4, annot: 1 << 5, form: 1 << 8, access: 1 << 9, assemble: 1 << 10, hqprint: 1 << 11 };
+function makeSecurity(userPw, ownerPw, allow) {
+  const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+  const pwb = (s) => utf8.encode(s.normalize("NFKC")).subarray(0, 127);
+  const up = pwb(userPw), op = pwb(ownerPw), zero = new Uint8Array(16);
+  const key = rnd(32);
+  const uvs = rnd(8), uks = rnd(8);
+  const U = concat(hash2B(up, uvs, EMPTY), uvs, uks);
+  const UE = AES.cbcEncrypt(hash2B(up, uks, EMPTY), zero, key);
+  const ovs = rnd(8), oks = rnd(8);
+  const O = concat(hash2B(op, ovs, U), ovs, oks);
+  const OE = AES.cbcEncrypt(hash2B(op, oks, U), zero, key);
+  // 予約ビット (7, 8, 13〜32) は 1、残りは許可するものだけ 1
+  let P = 0xfffff0c0;
+  for (const k of allow) P |= PERM[k];
+  P |= 0;
+  const perms = new Uint8Array(16);
+  for (let i = 0; i < 4; i++) perms[i] = (P >>> (8 * i)) & 255;
+  perms.fill(255, 4, 8);
+  perms.set(latin1ToBytes("Tadb"), 8);
+  perms.set(rnd(4), 12);
+  const cf = new PDict(), std = new PDict();
+  std.set("CFM", new PName("AESV3")); std.set("AuthEvent", new PName("DocOpen")); std.set("Length", new PNum("32"));
+  cf.set("StdCF", std);
+  const d = new PDict();
+  d.set("Filter", new PName("Standard")); d.set("V", new PNum("5")); d.set("R", new PNum("6")); d.set("Length", new PNum("256"));
+  d.set("CF", cf); d.set("StmF", new PName("StdCF")); d.set("StrF", new PName("StdCF"));
+  d.set("O", new PStr(O)); d.set("U", new PStr(U)); d.set("OE", new PStr(OE)); d.set("UE", new PStr(UE));
+  d.set("P", new PNum(String(P))); d.set("Perms", new PStr(AES.cbcEncrypt(key, zero, perms))); d.set("EncryptMetadata", true);
+  return { key, dict: d };
+}
+
+/* ================================================================
+ *  小道具 (数値・文書 ID・Deflate 圧縮・ページ指定)
+ * ================================================================ */
+function fmtNum(x) {
+  if (!isFinite(x)) return "0";
+  const r = Math.round(x * 10000) / 10000;
+  return Object.is(r, -0) ? "0" : String(r).includes("e") ? r.toFixed(4) : String(r);
+}
+const N = (x) => new PNum(fmtNum(x));
+const Nm = (s) => new PName(s);
+function mkDict(o) { const d = new PDict(); for (const k in o) if (o[k] !== undefined) d.set(k, o[k]); return d; }
+function cloneDict(d) { const o = new PDict(); if (d instanceof PDict) for (const [k, v] of d.m) o.set(k, v); return o; }
+function newId() { const b = crypto.getRandomValues(new Uint8Array(16)); return [new PStr(b), new PStr(b.slice())]; }
+function maxVersion(...vs) { return vs.reduce((a, b) => (parseFloat(b) > parseFloat(a) ? b : a), "1.4"); }
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+async function deflate(u8) {
+  const s = new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate"));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+
+/* 「1-3, 5, 8-」のような指定を 0 始まりのページ番号の列にする。groups なら区切りごとの配列 */
+function parsePages(text, n, groups = false) {
+  const s = String(text || "").normalize("NFKC").replace(/[〜～~―‐−–—]/g, "-").replace(/[、，,;\s]+/g, ",");
+  const toks = s.split(",").filter((t) => t);
+  if (!toks.length) throw new UserError("ページを指定してください。");
+  const out = [];
+  for (const t of toks) {
+    const m = /^(\d*)-(\d*)$/.exec(t), one = /^\d+$/.test(t);
+    if (!m && !one) throw new UserError(`ページの指定「${t}」が読み取れません。「1-3, 5」のように書いてください。`);
+    const a = one ? +t : m[1] ? +m[1] : 1, b = one ? +t : m[2] ? +m[2] : n;
+    if (a < 1 || b < 1 || a > n || b > n) throw new UserError(`ページの指定「${t}」が範囲外です (この PDF は ${n} ページ)。`);
+    const g = [];
+    if (a <= b) for (let i = a; i <= b; i++) g.push(i - 1);
+    else for (let i = a; i >= b; i--) g.push(i - 1);
+    if (groups) out.push(g); else out.push(...g);
+  }
+  return out;
+}
+/* 空欄なら全ページ */
+function pageSet(text, n) {
+  return String(text || "").trim() ? new Set(parsePages(text, n)) : new Set(Array.from({ length: n }, (_, i) => i));
+}
+
+/* ================================================================
+ *  読み込んだ PDF (必要なら復号して、全オブジェクトを手元に持つ)
+ * ================================================================ */
+const INHERIT = ["Resources", "MediaBox", "CropBox", "Rotate"];
+
+class Src {
+  constructor(doc, objs, crypt, as) {
+    this.doc = doc;
+    this.objs = objs; // 番号 -> {gen, v}
+    this.crypt = crypt;
+    this.as = as;
+    this.root = doc.trailer.get("Root");
+    const info = doc.trailer.get("Info");
+    this.info = info instanceof PRef && objs.has(info.n) ? info : null;
+    this.id = doc.resolve(doc.trailer.get("ID"));
+    this.version = doc.version;
+    this.maxN = Math.max(0, ...objs.keys());
+    this._pages = null;
+  }
+  get(v) {
+    for (let i = 0; v instanceof PRef && i < 32; i++) { const o = this.objs.get(v.n); v = o ? o.v : null; }
+    return v;
+  }
+  add(v) { const n = ++this.maxN; this.objs.set(n, { gen: 0, v }); return new PRef(n, 0); }
+  catalog() { const c = this.get(this.root); return c instanceof PDict ? c : new PDict(); }
+  /* ページの一覧 (ページツリーをたどり、継承される属性も集める) */
+  pages() {
+    if (this._pages) return this._pages;
+    const out = [], seen = new Set(), tree = new Set();
+    const top = this.catalog().get("Pages");
+    const stack = [[top, {}]];
+    while (stack.length) {
+      const [ref, inh] = stack.pop();
+      if (!(ref instanceof PRef) || seen.has(ref.n)) continue;
+      seen.add(ref.n);
+      const d = this.get(ref);
+      if (!(d instanceof PDict)) continue;
+      tree.add(ref.n);
+      const inh2 = { ...inh };
+      for (const k of INHERIT) if (d.has(k)) inh2[k] = d.get(k);
+      const kids = this.get(d.get("Kids"));
+      if (nameOf(d.get("Type")) !== "Page" && Array.isArray(kids)) {
+        for (let i = kids.length - 1; i >= 0; i--) stack.push([kids[i], inh2]);
+      } else {
+        out.push({ ref, dict: d, inh: inh2 });
+      }
+    }
+    if (!out.length) throw new UserError("ページを読み取れませんでした。ファイルが壊れている可能性があります。");
+    this.tree = tree;
+    this._pages = out;
+    return out;
+  }
+  /* どこからも参照されていないオブジェクトを捨てる */
+  gc() {
+    const keep = new Set(), stack = [this.root, this.info];
+    while (stack.length) {
+      const v = stack.pop();
+      if (v instanceof PRef) {
+        if (keep.has(v.n) || !this.objs.has(v.n)) continue;
+        keep.add(v.n);
+        stack.push(this.objs.get(v.n).v);
+      } else if (Array.isArray(v)) stack.push(...v);
+      else if (v instanceof PDict) for (const x of v.m.values()) stack.push(x);
+      else if (v instanceof PStream) stack.push(v.dict);
+    }
+    for (const n of [...this.objs.keys()]) if (!keep.has(n)) this.objs.delete(n);
+  }
+  write({ enc = null, minVersion = "1.4" } = {}) {
+    const objs = [...this.objs].sort((a, b) => a[0] - b[0]).map(([n, o]) => ({ n, gen: o.gen, v: o.v }));
+    let version = maxVersion(this.version, minVersion);
+    if (enc) {
+      version = maxVersion(version, "1.7");
+      const cat = this.catalog(), ext = new PDict(), adbe = new PDict();
+      adbe.set("BaseVersion", Nm("1.7")); adbe.set("ExtensionLevel", new PNum("8"));
+      ext.set("ADBE", adbe);
+      cat.set("Extensions", ext);
+    }
+    const id = Array.isArray(this.id) && this.id.length === 2 && this.id.every((x) => x instanceof PStr) ? this.id : newId();
+    return serializePdf({ version, objs, root: this.root, info: this.info, id, enc });
+  }
+}
+
+async function openSrc(buf, password, onProgress = () => {}) {
   if (bytesToLatin1(buf, 0, Math.min(buf.length, 1024)).indexOf("%PDF-") < 0) throw new UserError("PDF ファイルではないようです。");
   const doc = new PdfDoc(buf);
   doc.load();
   const encRef = doc.trailer.get("Encrypt");
-  if (!encRef) return { notEncrypted: true };
-  const ed = doc.resolve(encRef);
-  if (!(ed instanceof PDict)) throw new UserError("暗号化の設定を読み取れませんでした。");
-  const id = doc.resolve(doc.trailer.get("ID"));
-  const id0 = Array.isArray(id) && id[0] instanceof PStr ? id[0].b : EMPTY;
-  const crypt = new Crypt(doc, ed, id0);
-  const as = crypt.authenticate(password);
-  if (!as) throw new UserError(password ? "パスワードが違います。" : "パスワードが必要です。");
-
-  doc.crypt = crypt;
-  doc.cache.clear();
-  doc.stmCache.clear();
+  let crypt = null, as = null;
+  if (encRef) {
+    const ed = doc.resolve(encRef);
+    if (!(ed instanceof PDict)) throw new UserError("暗号化の設定を読み取れませんでした。");
+    const id = doc.resolve(doc.trailer.get("ID"));
+    const id0 = Array.isArray(id) && id[0] instanceof PStr ? id[0].b : EMPTY;
+    crypt = new Crypt(doc, ed, id0);
+    as = crypt.authenticate(password);
+    if (!as) throw new UserError(password ? "パスワードが違います。" : "パスワードが必要です。");
+    doc.crypt = crypt;
+    doc.cache.clear();
+    doc.stmCache.clear();
+  }
   if (doc.repaired) doc.addObjStmEntries();
   const encNum = encRef instanceof PRef ? encRef.n : -1;
   const nums = [...doc.xref].filter(([n, e]) => n > 0 && (e.t === 1 || e.t === 2)).map(([n]) => n).sort((a, b) => a - b);
-  const objs = [];
+  const objs = new Map();
   for (let i = 0; i < nums.length; i++) {
-    if (i % 200 === 0) { onProgress(i / nums.length); await new Promise((r) => setTimeout(r, 0)); }
+    if (i % 200 === 0) { onProgress(i / nums.length); await tick(); }
     const n = nums[i];
     if (n === encNum) continue;
     const e = doc.getEntry(n);
@@ -1310,78 +1535,823 @@ async function unlockPdf(buf, password, onProgress = () => {}) {
       if (t === "XRef" || t === "ObjStm") continue;
     }
     if (v instanceof PDict && v.has("Linearized")) continue;
-    if (e.enc) v = decryptValue(v, n, e.gen, crypt);
-    objs.push({ n, gen: e.enc ? e.gen : 0, v });
+    if (e.enc && crypt) v = decryptValue(v, n, e.gen, crypt);
+    objs.set(n, { gen: e.enc ? e.gen : 0, v });
   }
   const root = doc.trailer.get("Root");
-  if (!(root instanceof PRef) || !objs.some((o) => o.n === root.n)) throw new UserError("PDF の構造を読み取れませんでした。ファイルが壊れている可能性があります。");
+  if (!(root instanceof PRef) || !objs.has(root.n)) throw new UserError("PDF の構造を読み取れませんでした。ファイルが壊れている可能性があります。");
   onProgress(1);
+  return new Src(doc, objs, crypt, as);
+}
+
+/* 開く前に分かること (ページ数・暗号化の有無)。復号はしない */
+function peekPdf(buf) {
+  if (bytesToLatin1(buf, 0, Math.min(buf.length, 1024)).indexOf("%PDF-") < 0) return { error: "PDF ファイルではないようです。" };
+  const doc = new PdfDoc(buf);
+  doc.load();
+  const cat = doc.resolve(doc.trailer.get("Root"));
+  const pages = cat instanceof PDict ? doc.resolve(cat.get("Pages")) : null;
+  const count = pages instanceof PDict ? num(doc.resolve(pages.get("Count"))) : undefined;
+  return { pages: count, encrypted: !!doc.trailer.get("Encrypt") };
+}
+
+/* ================================================================
+ *  解除の本体
+ * ================================================================ */
+async function unlockPdf(buf, password, onProgress = () => {}) {
+  if (bytesToLatin1(buf, 0, Math.min(buf.length, 1024)).indexOf("%PDF-") < 0) throw new UserError("PDF ファイルではないようです。");
+  const probe = new PdfDoc(buf);
+  probe.load();
+  if (!probe.trailer.get("Encrypt")) return { notEncrypted: true };
+  const src = await openSrc(buf, password, onProgress);
+  const objs = [...src.objs].sort((a, b) => a[0] - b[0]).map(([n, o]) => ({ n, gen: o.gen, v: o.v }));
   return {
-    blob: writePdf(doc, objs),
-    as,
-    method: crypt.describe(),
-    restrictions: crypt.restrictions(),
-    signed: crypt.sigSeen,
-    repaired: doc.repaired,
+    blob: writePdf(src.doc, objs),
+    as: src.as,
+    method: src.crypt.describe(),
+    restrictions: src.crypt.restrictions(),
+    signed: src.crypt.sigSeen,
+    repaired: src.doc.repaired,
     objects: objs.length,
   };
 }
 
 /* ================================================================
- *  画面
+ *  ページを組み直して新しい PDF を作る (結合・分割・抽出・削除で使う)
  * ================================================================ */
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const fileInput = $("file"), drop = $("drop"), list = $("files"), pw = $("pw"), go = $("go"), eye = $("eye");
-  const items = [];
-  let busy = false;
-
-  const fmtSize = (n) => (n < 1e3 ? `${n} B` : n < 1e6 ? `${(n / 1e3).toFixed(1)} kB` : `${(n / 1e6).toFixed(1)} MB`);
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-
-  function refresh() {
-    go.disabled = busy || !items.some((it) => it.state !== "done" && it.state !== "info");
-    go.textContent = busy ? "処理中…" : "解除する";
+class Out {
+  constructor() { this.objs = []; this.n = 0; this.version = "1.4"; }
+  alloc() { return new PRef(++this.n, 0); }
+  put(ref, v) { this.objs.push({ n: ref.n, gen: 0, v }); }
+  add(v) { const r = this.alloc(); this.put(r, v); return r; }
+  finish(pageRefs, catalogExtra = new PDict(), info = null) {
+    const pagesRef = this.pagesRef || this.alloc();
+    this.put(pagesRef, mkDict({ Type: Nm("Pages"), Kids: pageRefs, Count: N(pageRefs.length) }));
+    const cat = mkDict({ Type: Nm("Catalog"), Pages: pagesRef });
+    for (const [k, v] of catalogExtra.m) cat.set(k, v);
+    const root = this.add(cat);
+    this.objs.sort((a, b) => a.n - b.n);
+    return serializePdf({ version: this.version, objs: this.objs, root, info, id: newId() });
   }
-  function setState(it, state, text, details = [], link = null) {
-    it.state = state;
-    it.li.className = "item " + state;
-    it.status.textContent = text;
-    it.detail.replaceChildren(...details.map(([t, warn]) => el("li", warn ? "warn" : "", t)));
-    it.actions.replaceChildren(...(link ? [link] : []));
-  }
-  function addFiles(files) {
-    for (const file of files) {
-      const li = el("li", "item"), head = el("div", "item-head");
-      const x = el("button", "item-x", "×");
-      x.type = "button"; x.title = "一覧から外す"; x.setAttribute("aria-label", `${file.name} を一覧から外す`);
-      head.append(el("span", "item-name", file.name), el("span", "item-size", fmtSize(file.size)), x);
-      const it = { file, li, status: el("div", "item-status"), detail: el("ul", "item-detail"), actions: el("div"), state: "wait", url: null };
-      li.append(head, it.status, it.detail, it.actions);
-      x.addEventListener("click", () => {
-        if (busy) return;
-        if (it.url) URL.revokeObjectURL(it.url);
-        items.splice(items.indexOf(it), 1);
-        li.remove();
-        refresh();
-      });
-      setState(it, "wait", "解除を待っています");
-      items.push(it);
-      list.append(li);
+}
+
+/* 元の PDF のオブジェクトを、番号を振り直して Out へ写す。
+ * 選ばれていないページやページツリーへの参照は null にする (余計なページを連れてこないため) */
+function importer(out, src) {
+  src.pages();
+  const map = new Map(), queue = [];
+  const ref = (r) => {
+    if (map.has(r.n)) return map.get(r.n);
+    if (src.tree.has(r.n) || !src.objs.has(r.n)) return null;
+    const nr = out.alloc();
+    map.set(r.n, nr);
+    queue.push([r.n, nr]);
+    return nr;
+  };
+  const copy = (v) => {
+    if (v instanceof PRef) return ref(v);
+    if (Array.isArray(v)) return v.map(copy);
+    if (v instanceof PDict) { const d = new PDict(); for (const [k, x] of v.m) d.set(k, copy(x)); return d; }
+    if (v instanceof PStream) return new PStream(copy(v.dict), v.data);
+    return v;
+  };
+  const flush = () => { while (queue.length) { const [sn, nr] = queue.pop(); out.put(nr, copy(src.objs.get(sn).v)); } };
+  return { map, copy, flush };
+}
+
+/* parts: [{src, pages: [ページ]}]。先頭の PDF のしおり・フォームなどを引き継ぐ */
+function assemble(parts) {
+  const out = new Out(), ims = new Map(), plan = [];
+  out.pagesRef = out.alloc();
+  for (const part of parts) {
+    if (!ims.has(part.src)) ims.set(part.src, importer(out, part.src));
+    const im = ims.get(part.src);
+    out.version = maxVersion(out.version, part.src.version);
+    for (const pg of part.pages) {
+      const r = out.alloc(), dup = im.map.has(pg.ref.n);
+      if (!dup) im.map.set(pg.ref.n, r);
+      plan.push({ im, pg, r, dup });
     }
-    refresh();
   }
-  async function process(it, password) {
-    setState(it, "busy", "読み込み中…");
-    try {
-      const buf = new Uint8Array(await it.file.arrayBuffer());
-      const r = await unlockPdf(buf, password, (p) => { it.status.textContent = `処理中… ${Math.round(p * 100)} %`; });
-      if (r.notEncrypted) { setState(it, "info", "この PDF は暗号化されていません。そのまま開けます。"); return; }
-      if (it.url) URL.revokeObjectURL(it.url);
-      it.url = URL.createObjectURL(r.blob);
-      const base = it.file.name.replace(/\.pdf$/i, "");
-      const a = el("a", "dl", "保存する");
-      a.href = it.url; a.download = `${base}_unlocked.pdf`;
+  const kids = [];
+  for (const { im, pg, r, dup } of plan) {
+    const d = new PDict();
+    for (const [k, v] of pg.dict.m) {
+      if (k === "Parent" || (dup && (k === "Annots" || k === "StructParents"))) continue;
+      d.set(k, im.copy(v));
+    }
+    for (const k of INHERIT) if (!d.has(k) && pg.inh[k] != null) d.set(k, im.copy(pg.inh[k]));
+    d.set("Parent", out.pagesRef);
+    out.put(r, d);
+    kids.push(r);
+  }
+  const first = parts[0].src, fim = ims.get(first), cat = first.catalog(), extra = new PDict();
+  for (const k of ["Outlines", "Names", "Dests", "AcroForm", "OCProperties", "ViewerPreferences", "PageMode", "Lang"]) {
+    if (cat.has(k)) { const v = fim.copy(cat.get(k)); if (v != null) extra.set(k, v); }
+  }
+  const info = first.info ? fim.copy(first.info) : null;
+  for (const im of ims.values()) im.flush();
+  return out.finish(kids, extra, info);
+}
+
+/* ================================================================
+ *  ページの見た目の大きさと、表示の向きの座標 → ページの座標 の行列
+ * ================================================================ */
+function mul(A, B) {
+  return [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3],
+    A[4] * B[0] + A[5] * B[2] + B[4], A[4] * B[1] + A[5] * B[3] + B[5]];
+}
+const cm = (M) => M.map(fmtNum).join(" ") + " cm\n";
+
+function pageGeom(src, pg) {
+  const box = (v) => {
+    const a = src.get(v);
+    if (!Array.isArray(a) || a.length < 4) return null;
+    const n = a.slice(0, 4).map((x) => num(src.get(x)));
+    if (n.some((x) => x === undefined)) return null;
+    return [Math.min(n[0], n[2]), Math.min(n[1], n[3]), Math.max(n[0], n[2]), Math.max(n[1], n[3])];
+  };
+  let b = box(pg.inh.MediaBox) || [0, 0, 612, 792];
+  const c = box(pg.inh.CropBox);
+  if (c) {
+    const x = [Math.max(b[0], c[0]), Math.max(b[1], c[1]), Math.min(b[2], c[2]), Math.min(b[3], c[3])];
+    if (x[2] > x[0] && x[3] > x[1]) b = x;
+  }
+  const rot = (((Math.round((num(src.get(pg.inh.Rotate)) || 0) / 90) * 90) % 360) + 360) % 360;
+  const [x0, y0, x1, y1] = b, W = x1 - x0, H = y1 - y0;
+  const D = { 0: [1, 0, 0, 1, x0, y0], 90: [0, 1, -1, 0, x1, y0], 180: [-1, 0, 0, -1, x1, y1], 270: [0, -1, 1, 0, x0, y1] }[rot];
+  return { w: rot % 180 ? H : W, h: rot % 180 ? W : H, rot, D };
+}
+
+/* ページの上に描き足す。ops は表示の向きの座標で書いた内容。res は {分類: {名前の候補: 参照}} */
+function addOverlay(src, pg, makeOps, res) {
+  const r0 = src.get(pg.dict.get("Resources") ?? pg.inh.Resources);
+  const r = cloneDict(r0 instanceof PDict ? r0 : null), names = {};
+  for (const cat in res) {
+    const sub = cloneDict(src.get(r.get(cat)));
+    for (const base in res[cat]) {
+      let name = base;
+      for (let i = 1; sub.has(name); i++) name = base + i;
+      sub.set(name, res[cat][base]);
+      names[base] = name;
+    }
+    r.set(cat, sub);
+  }
+  pg.dict.set("Resources", r);
+  const c = pg.dict.get("Contents"), cv = src.get(c);
+  const list = c == null ? [] : Array.isArray(cv) ? cv.slice() : [c];
+  if (!src.qRef) src.qRef = src.add(new PStream(new PDict(), latin1ToBytes("q\n")));
+  const g = pageGeom(src, pg);
+  const ops = "\nQ\nq\n" + cm(g.D) + makeOps(g, names) + "Q\n";
+  pg.dict.set("Contents", [src.qRef, ...list, src.add(new PStream(new PDict(), latin1ToBytes(ops)))]);
+}
+
+/* ================================================================
+ *  画像 (JPEG の解析、ピクセルから画像オブジェクトを作る)
+ * ================================================================ */
+function jpegInfo(b) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  let p = 2, orient = 1, adobe = false, info = null;
+  while (p + 4 <= b.length) {
+    if (b[p] !== 0xff) { p++; continue; }
+    const m = b[p + 1];
+    if (m === 0xff) { p++; continue; }
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { p += 2; continue; }
+    if (m === 0xd9 || m === 0xda) break;
+    const len = (b[p + 2] << 8) | b[p + 3], s = p + 4;
+    if ((m >= 0xc0 && m <= 0xcf) && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      info = { bpc: b[s], h: (b[s + 1] << 8) | b[s + 2], w: (b[s + 3] << 8) | b[s + 4], comps: b[s + 5] };
+    } else if (m === 0xe1 && bytesToLatin1(b, s, s + 6) === "Exif\0\0") {
+      orient = exifOrientation(b, s + 6, p + 2 + len) || 1;
+    } else if (m === 0xee && bytesToLatin1(b, s, s + 5) === "Adobe") adobe = true;
+    p += 2 + len;
+  }
+  return info && info.w && info.h ? { ...info, orient, adobe } : null;
+}
+function exifOrientation(b, t, end) {
+  const le = b[t] === 0x49;
+  const u16 = (o) => (le ? b[t + o] | (b[t + o + 1] << 8) : (b[t + o] << 8) | b[t + o + 1]);
+  const u32 = (o) => (le ? (b[t + o] | (b[t + o + 1] << 8) | (b[t + o + 2] << 16)) + b[t + o + 3] * 16777216 : ((b[t + o] << 24) >>> 0) + (b[t + o + 1] << 16) + (b[t + o + 2] << 8) + b[t + o + 3]);
+  const ifd = u32(4);
+  if (t + ifd + 2 > end) return 1;
+  const cnt = u16(ifd);
+  for (let i = 0; i < cnt; i++) {
+    const e = ifd + 2 + i * 12;
+    if (t + e + 12 > end) break;
+    if (u16(e) === 0x0112) { const v = u16(e + 8); return v >= 1 && v <= 8 ? v : 1; }
+  }
+  return 1;
+}
+/* JPEG から Exif を外す (PDF の中の JPEG は Exif の向きを使わないので、ブラウザに回されないように) */
+function stripExif(b) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return b;
+  const parts = [b.subarray(0, 2)];
+  let p = 2;
+  while (p + 4 <= b.length && b[p] === 0xff) {
+    const m = b[p + 1];
+    if (m === 0xda || m === 0xd9) break;
+    const len = (b[p + 2] << 8) | b[p + 3];
+    if (!(m === 0xe1 && bytesToLatin1(b, p + 4, p + 10) === "Exif\0\0")) parts.push(b.subarray(p, p + 2 + len));
+    p += 2 + len;
+  }
+  parts.push(b.subarray(p));
+  return concat(...parts);
+}
+/* Exif の向き 1〜8 ごとに、画像の単位正方形を表示の向きへ写す行列 */
+const ORIENT = { 1: [1, 0, 0, 1, 0, 0], 2: [-1, 0, 0, 1, 1, 0], 3: [-1, 0, 0, -1, 1, 1], 4: [1, 0, 0, -1, 0, 1],
+  5: [0, -1, -1, 0, 1, 1], 6: [0, -1, 1, 0, 0, 1], 7: [0, 1, 1, 0, 0, 0], 8: [0, 1, -1, 0, 1, 0] };
+
+async function decodeImageFile(file, maxSide = 0) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch (e) {
+    throw new UserError("この画像は読み込めませんでした (ブラウザが対応していない形式の可能性があります。HEIC は JPEG に変換してください)。");
+  }
+  const sc = maxSide ? Math.min(1, maxSide / Math.max(bmp.width, bmp.height)) : 1;
+  const w = Math.max(1, Math.round(bmp.width * sc)), h = Math.max(1, Math.round(bmp.height * sc));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  g.drawImage(bmp, 0, 0, w, h);
+  bmp.close();
+  return { w, h, rgba: g.getImageData(0, 0, w, h).data };
+}
+/* RGBA のピクセルから画像オブジェクト (透明があれば SMask つき) を作る。add は参照を返す関数 */
+async function rgbaImage(add, w, h, rgba, forceAlpha = false) {
+  const rgb = new Uint8Array(w * h * 3), a = new Uint8Array(w * h);
+  let hasA = forceAlpha;
+  for (let i = 0, j = 0; i < w * h; i++, j += 4) {
+    rgb[i * 3] = rgba[j]; rgb[i * 3 + 1] = rgba[j + 1]; rgb[i * 3 + 2] = rgba[j + 2];
+    a[i] = rgba[j + 3];
+    if (a[i] !== 255) hasA = true;
+  }
+  const base = { Type: Nm("XObject"), Subtype: Nm("Image"), Width: N(w), Height: N(h), BitsPerComponent: N(8), Filter: Nm("FlateDecode") };
+  let smask;
+  if (hasA) smask = add(new PStream(mkDict({ ...base, ColorSpace: Nm("DeviceGray") }), await deflate(a)));
+  return add(new PStream(mkDict({ ...base, ColorSpace: Nm("DeviceRGB"), SMask: smask }), await deflate(rgb)));
+}
+
+/* PDF の画像の色空間の成分数 (1 か 3 か 4)。対応しないものは null */
+function colorComps(src, cs) {
+  cs = src.get(cs);
+  const n = nameOf(cs) || (Array.isArray(cs) ? nameOf(src.get(cs[0])) : undefined);
+  if (n === "DeviceGray" || n === "G" || n === "CalGray") return 1;
+  if (n === "DeviceRGB" || n === "RGB" || n === "CalRGB") return 3;
+  if (n === "DeviceCMYK" || n === "CMYK") return 4;
+  if (n === "ICCBased" && Array.isArray(cs)) {
+    const s = src.get(cs[1]);
+    const k = s instanceof PStream ? num(src.get(s.dict.get("N"))) : undefined;
+    return k === 1 || k === 3 || k === 4 ? k : null;
+  }
+  return null;
+}
+
+/* ================================================================
+ *  ZIP (無圧縮で格納。ファイル名は UTF-8)
+ * ================================================================ */
+const CRC_T = (() => {
+  const t = new Int32Array(256);
+  for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[i] = c; }
+  return t;
+})();
+function crc32(u8) {
+  let c = -1;
+  for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+}
+async function makeZip(files) {
+  const parts = [], central = [], used = new Set();
+  let off = 0;
+  const d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    let name = f.name;
+    for (let i = 2; used.has(name); i++) name = f.name.replace(/(\.[^.]*)?$/, `_${i}$1`);
+    used.add(name);
+    const data = f.data instanceof Blob ? new Uint8Array(await f.data.arrayBuffer()) : f.data;
+    const nb = utf8.encode(name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true); h.setUint16(28, 0, true);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
+    c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true);
+    c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nb);
+    parts.push(new Uint8Array(h.buffer), nb, data);
+    off += 30 + nb.length + data.length;
+  }
+  const cdSize = central.reduce((s, x) => s + x.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+}
+
+/* ================================================================
+ *  圧縮
+ * ================================================================ */
+const COMPRESS = {
+  low: { images: false },
+  mid: { images: true, maxSide: 2000, q: 0.75, flate: false },
+  high: { images: true, maxSide: 1400, q: 0.6, flate: true },
+};
+async function recompressImage(src, s, cfg) {
+  const d = s.dict, g = (k) => src.get(d.get(k));
+  if (g("ImageMask") === true || d.has("Decode") || d.has("Mask") || num(g("BitsPerComponent")) !== 8) return null;
+  const w = num(g("Width")), h = num(g("Height")), comps = colorComps(src, d.get("ColorSpace"));
+  if (!(w > 0 && h > 0) || (comps !== 1 && comps !== 3)) return null;
+  const filters = filterList(d, (v) => src.get(v)).map((f) => f[0]);
+  let source;
+  if (filters.length === 1 && (filters[0] === "DCTDecode" || filters[0] === "DCT")) {
+    if (s.data.length < 16384) return null;
+    const ji = jpegInfo(s.data);
+    if (!ji || ji.comps !== comps) return null;
+    source = new Blob([stripExif(s.data)], { type: "image/jpeg" });
+  } else if (cfg.flate && filters.length && filters.every((f) => f === "FlateDecode" || f === "Fl") && w * h >= 40000) {
+    let raw;
+    try { raw = decodeStream(d, s.data, (v) => src.get(v)); } catch (e) { return null; }
+    if (raw.length < w * h * comps) return null;
+    const px = new ImageData(w, h), a = px.data;
+    for (let i = 0, j = 0; i < w * h; i++, j += 4) {
+      if (comps === 1) a[j] = a[j + 1] = a[j + 2] = raw[i];
+      else { a[j] = raw[i * 3]; a[j + 1] = raw[i * 3 + 1]; a[j + 2] = raw[i * 3 + 2]; }
+      a[j + 3] = 255;
+    }
+    source = px;
+  } else return null;
+  let bmp;
+  try { bmp = await createImageBitmap(source, { colorSpaceConversion: "none", premultiplyAlpha: "none" }); } catch (e) { return null; }
+  const sc = Math.min(1, cfg.maxSide / Math.max(bmp.width, bmp.height));
+  const nw = Math.max(1, Math.round(bmp.width * sc)), nh = Math.max(1, Math.round(bmp.height * sc));
+  const c = document.createElement("canvas");
+  c.width = nw; c.height = nh;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bmp, 0, 0, nw, nh);
+  bmp.close();
+  const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", cfg.q));
+  c.width = c.height = 0;
+  if (!blob) return null;
+  const jpg = new Uint8Array(await blob.arrayBuffer());
+  if (jpg.length >= s.data.length * 0.9) return null;
+  const nd = cloneDict(d);
+  nd.set("Width", N(nw)); nd.set("Height", N(nh)); nd.set("BitsPerComponent", N(8));
+  nd.set("Filter", Nm("DCTDecode")); nd.delete("DecodeParms"); nd.delete("DP");
+  if (comps === 1) nd.set("ColorSpace", Nm("DeviceRGB"));
+  return new PStream(nd, jpg);
+}
+async function compressSrc(src, level, onProgress) {
+  const cfg = COMPRESS[level] || COMPRESS.mid;
+  src.gc();
+  const masks = new Set();
+  for (const o of src.objs.values()) {
+    if (!(o.v instanceof PStream)) continue;
+    for (const k of ["SMask", "Mask"]) { const r = o.v.dict.get(k); if (r instanceof PRef) masks.add(r.n); }
+  }
+  let images = 0, flated = 0, i = 0;
+  const total = src.objs.size;
+  for (const [n, o] of src.objs) {
+    if (++i % 25 === 0) { onProgress(i / total); await tick(); }
+    const s = o.v;
+    if (!(s instanceof PStream)) continue;
+    const d = s.dict, type = nameOf(src.get(d.get("Type"))), sub = nameOf(src.get(d.get("Subtype")));
+    if (sub === "Image" && cfg.images && !masks.has(n)) {
+      const r = await recompressImage(src, s, cfg);
+      if (r) { o.v = r; images++; continue; }
+    }
+    if (!d.has("Filter") && type !== "Metadata" && s.data.length > 64) {
+      const z = await deflate(s.data);
+      if (z.length < s.data.length) {
+        const nd = cloneDict(d);
+        nd.set("Filter", Nm("FlateDecode")); nd.delete("DecodeParms");
+        o.v = new PStream(nd, z);
+        flated++;
+      }
+    }
+  }
+  return { images, flated };
+}
+
+/* ================================================================
+ *  画像の取り出し
+ * ================================================================ */
+function pageImages(src, pg) {
+  const found = [], seen = new Set();
+  const walk = (res, depth) => {
+    res = src.get(res);
+    if (!(res instanceof PDict) || depth > 8) return;
+    const xo = src.get(res.get("XObject"));
+    if (!(xo instanceof PDict)) return;
+    for (const r of xo.m.values()) {
+      if (!(r instanceof PRef) || seen.has(r.n)) continue;
+      seen.add(r.n);
+      const s = src.get(r);
+      if (!(s instanceof PStream)) continue;
+      const sub = nameOf(src.get(s.dict.get("Subtype")));
+      if (sub === "Image") found.push([r.n, s]);
+      else if (sub === "Form") walk(s.dict.get("Resources"), depth + 1);
+    }
+  };
+  walk(pg.dict.get("Resources") ?? pg.inh.Resources, 0);
+  return found;
+}
+/* 画像オブジェクトを RGBA にする (8 ビットの RGB・グレー・CMYK、1〜8 ビットのグレー・インデックス)。できなければ null */
+function imageToRgba(src, s) {
+  const d = s.dict, g = (k) => src.get(d.get(k));
+  const w = num(g("Width")), h = num(g("Height"));
+  if (!(w > 0 && h > 0) || w * h > 50e6) return null;
+  const mask = g("ImageMask") === true;
+  const bpc = mask ? 1 : num(g("BitsPerComponent")) || 8;
+  let raw;
+  try { raw = decodeStream(d, s.data, (v) => src.get(v)); } catch (e) { return null; }
+  let cs = src.get(d.get("ColorSpace")), lut = null, comps;
+  if (mask) comps = 1;
+  else if (Array.isArray(cs) && (nameOf(src.get(cs[0])) === "Indexed" || nameOf(src.get(cs[0])) === "I")) {
+    const bc = colorComps(src, cs[1]);
+    let l = src.get(cs[3]);
+    l = l instanceof PStr ? l.b : l instanceof PStream ? (() => { try { return decodeStream(l.dict, l.data, (v) => src.get(v)); } catch (e) { return null; } })() : null;
+    if (!bc || !l) return null;
+    lut = { bc, l };
+    comps = 1;
+  } else comps = colorComps(src, cs);
+  if (!comps || (comps > 1 && bpc !== 8)) return null;
+  const rowLen = Math.ceil((w * comps * bpc) / 8);
+  if (raw.length < rowLen * h) return null;
+  let dec = g("Decode");
+  const inv = Array.isArray(dec) && num(src.get(dec[0])) === 1 && num(src.get(dec[1])) === 0;
+  const out = new ImageData(w, h), a = out.data, max = (1 << bpc) - 1;
+  const sample = (row, i) => {
+    if (bpc === 8) return raw[row * rowLen + i];
+    const bit = i * bpc, byte = raw[row * rowLen + (bit >> 3)];
+    return (byte >> (8 - bpc - (bit & 7))) & max;
+  };
+  for (let y = 0, j = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, j += 4) {
+      if (lut) {
+        const k = sample(y, x), o = k * lut.bc, L = lut.l;
+        if (lut.bc === 1) a[j] = a[j + 1] = a[j + 2] = L[o] || 0;
+        else if (lut.bc === 3) { a[j] = L[o] || 0; a[j + 1] = L[o + 1] || 0; a[j + 2] = L[o + 2] || 0; }
+        else { const K = 255 - (L[o + 3] || 0); a[j] = ((255 - (L[o] || 0)) * K) / 255; a[j + 1] = ((255 - (L[o + 1] || 0)) * K) / 255; a[j + 2] = ((255 - (L[o + 2] || 0)) * K) / 255; }
+      } else if (comps === 1) {
+        let v = Math.round((sample(y, x) * 255) / max);
+        if (inv) v = 255 - v;
+        a[j] = a[j + 1] = a[j + 2] = v;
+      } else if (comps === 3) {
+        const o = y * rowLen + x * 3;
+        a[j] = raw[o]; a[j + 1] = raw[o + 1]; a[j + 2] = raw[o + 2];
+      } else {
+        const o = y * rowLen + x * 4, K = 255 - raw[o + 3];
+        a[j] = ((255 - raw[o]) * K) / 255; a[j + 1] = ((255 - raw[o + 1]) * K) / 255; a[j + 2] = ((255 - raw[o + 2]) * K) / 255;
+      }
+      a[j + 3] = 255;
+    }
+  }
+  return out;
+}
+async function extractImages(src, base, onProgress) {
+  const files = [], done = new Set();
+  let skipped = 0;
+  const pages = src.pages();
+  for (let p = 0; p < pages.length; p++) {
+    onProgress(p / pages.length);
+    await tick();
+    let k = 0;
+    for (const [n, s] of pageImages(src, pages[p])) {
+      if (done.has(n)) continue;
+      done.add(n);
+      const fl = filterList(s.dict, (v) => src.get(v)).map((f) => f[0]);
+      const name = `${base}_p${p + 1}_${++k}`;
+      if (fl.length === 1 && (fl[0] === "DCTDecode" || fl[0] === "DCT")) { files.push({ name: name + ".jpg", data: s.data }); continue; }
+      const px = imageToRgba(src, s);
+      if (!px) { skipped++; continue; }
+      const c = document.createElement("canvas");
+      c.width = px.width; c.height = px.height;
+      c.getContext("2d").putImageData(px, 0, 0);
+      const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+      c.width = c.height = 0;
+      if (blob) files.push({ name: name + ".png", data: blob }); else skipped++;
+    }
+  }
+  return { files, skipped };
+}
+
+/* ================================================================
+ *  ページ番号 (Helvetica。数字と英字の書式だけ)
+ * ================================================================ */
+const HELV = { " ": 278, "/": 278, "-": 333, "(": 333, ")": 333, ".": 278, P: 667, a: 556, g: 556, e: 556, o: 556, f: 278 };
+const helvWidth = (s, size) => [...s].reduce((t, c) => t + (/\d/.test(c) ? 556 : HELV[c] || 556), 0) * size / 1000;
+const NUM_FMT = {
+  n: (n) => `${n}`,
+  nN: (n, t) => `${n} / ${t}`,
+  dash: (n) => `- ${n} -`,
+  page: (n) => `Page ${n}`,
+  pageof: (n, t) => `Page ${n} of ${t}`,
+};
+function addPageNumbers(src, o) {
+  const pages = src.pages(), sel = pageSet(o.pages, pages.length);
+  const font = src.add(mkDict({ Type: Nm("Font"), Subtype: Nm("Type1"), BaseFont: Nm("Helvetica"), Encoding: Nm("WinAnsiEncoding") }));
+  const fmt = NUM_FMT[o.format] || NUM_FMT.n, size = o.size, margin = 28;
+  const idx = pages.map((_, i) => i).filter((i) => sel.has(i));
+  const last = o.start + idx.length - 1;
+  idx.forEach((i, k) => {
+    const text = fmt(o.start + k, last), tw = helvWidth(text, size);
+    addOverlay(src, pages[i], (g, nm) => {
+      const x = o.pos[1] === "l" ? margin : o.pos[1] === "r" ? g.w - margin - tw : (g.w - tw) / 2;
+      const y = o.pos[0] === "b" ? margin : g.h - margin - size * 0.72;
+      const s = text.replace(/[()\\]/g, "\\$&");
+      return `0 g BT /${nm.FPn} ${fmtNum(size)} Tf ${fmtNum(x)} ${fmtNum(y)} Td (${s}) Tj ET\n`;
+    }, { Font: { FPn: font } });
+  });
+  return idx.length;
+}
+
+/* ================================================================
+ *  透かし (文字は画像にして重ねる。日本語も使える)
+ * ================================================================ */
+function textToRgba(text, color) {
+  const px = 160, font = `bold ${px}px system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif`;
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  g.font = font;
+  const w = Math.min(16000, Math.ceil(g.measureText(text).width + px * 0.4)), h = Math.ceil(px * 1.4);
+  c.width = w; c.height = h;
+  g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color;
+  g.fillText(text, w / 2, h / 2);
+  return { w, h, rgba: g.getImageData(0, 0, w, h).data };
+}
+async function addWatermark(src, o) {
+  const pages = src.pages(), sel = pageSet(o.pages, pages.length);
+  const im = o.image ? await decodeImageFile(o.image, 2000) : textToRgba(o.text, o.color);
+  const img = await rgbaImage((v) => src.add(v), im.w, im.h, im.rgba, !o.image);
+  const gs = src.add(mkDict({ Type: Nm("ExtGState"), ca: N(o.opacity), CA: N(o.opacity) }));
+  let count = 0;
+  for (let i = 0; i < pages.length; i++) {
+    if (!sel.has(i)) continue;
+    count++;
+    addOverlay(src, pages[i], (g, nm) => {
+      const diag = o.layout === "diag", ang = diag ? Math.atan2(g.h, g.w) : 0;
+      const span = (diag ? Math.hypot(g.w, g.h) : g.w) * o.scale;
+      let L = span, H = (span * im.h) / im.w;
+      const maxH = (diag ? Math.min(g.w, g.h) : g.h) * o.scale;
+      if (H > maxH) { L *= maxH / H; H = maxH; }
+      const c = Math.cos(ang), s = Math.sin(ang);
+      let M = [L, 0, 0, H, -L / 2, -H / 2];
+      M = mul(M, [c, s, -s, c, 0, 0]);
+      M = mul(M, [1, 0, 0, 1, g.w / 2, g.h / 2]);
+      return `/${nm.GSwm} gs\n${cm(M)}/${nm.Wm} Do\n`;
+    }, { ExtGState: { GSwm: gs }, XObject: { Wm: img } });
+  }
+  return count;
+}
+
+/* ================================================================
+ *  画像を PDF に
+ * ================================================================ */
+const PAGE_SIZES = { a4: [595.276, 841.89], letter: [612, 792] };
+async function imagesToPdf(files, o, onProgress) {
+  const out = new Out();
+  out.pagesRef = out.alloc();
+  const kids = [];
+  for (let i = 0; i < files.length; i++) {
+    onProgress(i / files.length);
+    await tick();
+    const f = files[i], b = new Uint8Array(await f.arrayBuffer());
+    const ji = jpegInfo(b);
+    let ref, iw, ih, orient = 1;
+    if (ji && ji.bpc === 8 && [1, 3, 4].includes(ji.comps)) {
+      const cs = { 1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK" }[ji.comps];
+      const d = mkDict({ Type: Nm("XObject"), Subtype: Nm("Image"), Width: N(ji.w), Height: N(ji.h), ColorSpace: Nm(cs), BitsPerComponent: N(8), Filter: Nm("DCTDecode") });
+      if (ji.comps === 4 && ji.adobe) d.set("Decode", [1, 0, 1, 0, 1, 0, 1, 0].map(N));
+      ref = out.add(new PStream(d, b));
+      orient = ji.orient;
+      [iw, ih] = orient >= 5 ? [ji.h, ji.w] : [ji.w, ji.h];
+    } else {
+      const im = await decodeImageFile(f);
+      ref = await rgbaImage((v) => out.add(v), im.w, im.h, im.rgba);
+      [iw, ih] = [im.w, im.h];
+    }
+    const m = o.margin;
+    let pw, ph;
+    if (o.size === "fit") { pw = (iw * 72) / 96 + 2 * m; ph = (ih * 72) / 96 + 2 * m; }
+    else {
+      [pw, ph] = PAGE_SIZES[o.size] || PAGE_SIZES.a4;
+      if ((o.orient === "auto" && iw > ih) || o.orient === "land") [pw, ph] = [ph, pw];
+    }
+    const sc = Math.min((pw - 2 * m) / iw, (ph - 2 * m) / ih), dw = iw * sc, dh = ih * sc;
+    const M = mul(ORIENT[orient], [dw, 0, 0, dh, (pw - dw) / 2, (ph - dh) / 2]);
+    const content = out.add(new PStream(new PDict(), latin1ToBytes(`q\n${cm(M)}/Im0 Do\nQ\n`)));
+    const res = mkDict({ XObject: mkDict({ Im0: ref }) });
+    kids.push(out.add(mkDict({ Type: Nm("Page"), Parent: out.pagesRef, MediaBox: [0, 0, pw, ph].map(N), Resources: res, Contents: content })));
+  }
+  onProgress(1);
+  return out.finish(kids);
+}
+
+/* ================================================================
+ *  道具の一覧 (画面の設定と処理)
+ * ================================================================ */
+const PW_HINT_UNLOCK = "開くときのパスワード (ユーザーパスワード) と、権限のパスワード (オーナーパスワード) のどちらでも解除できます。パスワードなしで開けて印刷やコピーだけが制限されている PDF は、空欄のまま解除できます。";
+const PW_HINT_OTHER = "パスワードで保護された PDF を扱うときだけ入れてください。できあがった PDF にはパスワードがかかりません。";
+const baseName = (f) => f.name.replace(/\.[^.]*$/, "") || "document";
+const PAGES_FIELD = (id, label, ph = "空欄ならすべてのページ") =>
+  `<label class="opt">${label}<input type="text" id="${id}" placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
+
+const TOOLS = [
+  {
+    id: "merge", name: "結合", desc: "複数の PDF を、一覧の順に 1 つにまとめます。", input: "pdf", mode: "combine", min: 2, ordered: true, button: "結合する",
+    async run(items, o, ctx) {
+      const parts = [];
+      let enc = false;
+      for (const it of items) {
+        const src = await openSrc(await ctx.bytes(it), ctx.password);
+        enc = enc || !!src.crypt;
+        parts.push({ src, pages: src.pages() });
+      }
+      const blob = assemble(parts), total = parts.reduce((s, p) => s + p.pages.length, 0);
+      const details = [[`${items.length} ファイル、計 ${total} ページ`]];
+      if (enc) details.push(["パスワードで保護された PDF を含んでいます。できあがった PDF にはパスワードがかかっていません。", true]);
+      return { blob, name: "merged.pdf", details };
+    },
+  },
+  {
+    id: "split", name: "分割", desc: "1 つの PDF を、ページごとや指定した範囲ごとの複数の PDF に分けます。", input: "pdf", mode: "each", button: "分割する",
+    opts: `<label class="opt">分け方<select id="o-split"><option value="each">1 ページずつ</option><option value="every">決まったページ数ずつ</option><option value="ranges">範囲を指定</option></select></label>
+      <label class="opt" data-show="o-split=every">何ページずつ<input type="number" id="o-every" min="1" value="2"></label>
+      <label class="opt" data-show="o-split=ranges">範囲 (区切りごとに 1 ファイル)<input type="text" id="o-ranges" placeholder="例: 1-3, 4-6, 7-" autocomplete="off" spellcheck="false"></label>`,
+    read: ($) => ({ mode: $("o-split").value, every: Math.max(1, Math.floor(+$("o-every").value || 1)), ranges: $("o-ranges").value }),
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password), pages = src.pages(), n = pages.length;
+      let groups;
+      if (o.mode === "ranges") groups = parsePages(o.ranges, n, true);
+      else {
+        const k = o.mode === "every" ? o.every : 1;
+        groups = [];
+        for (let i = 0; i < n; i += k) groups.push(Array.from({ length: Math.min(k, n - i) }, (_, j) => i + j));
+      }
+      const base = baseName(it.file);
+      const label = (g) => (g.length === 1 ? `${g[0] + 1}` : `${g[0] + 1}-${g[g.length - 1] + 1}`);
+      const files = groups.map((g) => ({ name: `${base}_${label(g)}.pdf`, data: assemble([{ src, pages: g.map((i) => pages[i]) }]) }));
+      if (files.length === 1) return { blob: files[0].data, name: files[0].name, details: [["1 つのファイルになりました"]] };
+      return { blob: await makeZip(files), name: `${base}_split.zip`, details: [[`${files.length} ファイルに分けました (ZIP にまとめています)`]] };
+    },
+  },
+  {
+    id: "organize", name: "抽出・並べ替え", desc: "残したいページを、並べたい順に書きます。同じページを 2 回書けば複製になります。", input: "pdf", mode: "each", button: "作成する",
+    opts: `<label class="opt">新しいページの順番<input type="text" id="o-order" placeholder="例: 3, 1-2, 5-" autocomplete="off" spellcheck="false"></label>
+      <p class="hint">「5-」は 5 ページ目から最後まで、「10-8」は逆順です。</p>`,
+    read: ($) => ({ order: $("o-order").value }),
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password), pages = src.pages();
+      const order = parsePages(o.order, pages.length);
+      return { blob: assemble([{ src, pages: order.map((i) => pages[i]) }]), name: `${baseName(it.file)}_pages.pdf`, details: [[`${pages.length} ページ → ${order.length} ページ`]] };
+    },
+  },
+  {
+    id: "delete", name: "ページの削除", desc: "指定したページを取り除きます。", input: "pdf", mode: "each", button: "削除する",
+    opts: PAGES_FIELD("o-del", "削除するページ", "例: 2, 5-7"),
+    read: ($) => ({ pages: $("o-del").value }),
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password), pages = src.pages();
+      const del = new Set(parsePages(o.pages, pages.length)), keep = pages.filter((_, i) => !del.has(i));
+      if (!keep.length) throw new UserError("すべてのページを削除することはできません。");
+      return { blob: assemble([{ src, pages: keep }]), name: `${baseName(it.file)}_deleted.pdf`, details: [[`${del.size} ページを削除しました (残り ${keep.length} ページ)`]] };
+    },
+  },
+  {
+    id: "rotate", name: "回転", desc: "ページを 90 度単位で回転します。", input: "pdf", mode: "each", button: "回転する",
+    opts: `<label class="opt">向き<select id="o-angle"><option value="90">右に 90 度</option><option value="270">左に 90 度</option><option value="180">180 度</option></select></label>
+      ${PAGES_FIELD("o-rpages", "回転するページ")}`,
+    read: ($) => ({ angle: +$("o-angle").value, pages: $("o-rpages").value }),
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password), pages = src.pages(), sel = pageSet(o.pages, pages.length);
+      for (const i of sel) {
+        const pg = pages[i], cur = num(src.get(pg.inh.Rotate)) || 0;
+        pg.dict.set("Rotate", N((((Math.round(cur / 90) * 90 + o.angle) % 360) + 360) % 360));
+      }
+      src.gc();
+      return { blob: src.write(), name: `${baseName(it.file)}_rotated.pdf`, details: [[`${sel.size} ページを回転しました`]] };
+    },
+  },
+  {
+    id: "compress", name: "圧縮", desc: "写真などの画像を縮小・再圧縮し、使われていないデータを取り除いて小さくします。", input: "pdf", mode: "each", button: "圧縮する",
+    opts: `<label class="opt">圧縮の強さ<select id="o-level"><option value="low">弱 (画質は変えない)</option><option value="mid" selected>推奨 (写真を長辺 2000 ピクセルまで縮小)</option><option value="high">強 (長辺 1400 ピクセル、図や画面写真も JPEG に)</option></select></label>
+      <p class="hint">強にすると、図や文字の画像のふちがにじむことがあります。</p>`,
+    read: ($) => ({ level: $("o-level").value }),
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password, (p) => ctx.progress(`読み込み中… ${Math.round(p * 100)} %`));
+      const r = await compressSrc(src, o.level, (p) => ctx.progress(`圧縮中… ${Math.round(p * 100)} %`));
+      let blob = src.write();
+      const before = it.file.size, details = [];
+      if (blob.size >= before) {
+        details.push(["これ以上小さくできませんでした。元のファイルをそのまま使ってください。", true]);
+      } else {
+        details.push([`${fmtSize(before)} → ${fmtSize(blob.size)} (${Math.round((1 - blob.size / before) * 100)} % 減)`]);
+      }
+      details.push([`再圧縮した画像: ${r.images} 個、圧縮したデータ: ${r.flated} 個`]);
+      return { blob, name: `${baseName(it.file)}_compressed.pdf`, details };
+    },
+  },
+  {
+    id: "img2pdf", name: "画像を PDF に", desc: "JPEG・PNG などの画像を、一覧の順に 1 枚 1 ページの PDF にします。JPEG は画質を落とさずに入れます。", input: "image", mode: "combine", min: 1, ordered: true, button: "PDF にする",
+    opts: `<label class="opt">用紙<select id="o-psize"><option value="a4">A4</option><option value="letter">レター</option><option value="fit">画像と同じ大きさ</option></select></label>
+      <label class="opt" data-show="o-psize!=fit">向き<select id="o-orient"><option value="auto">画像に合わせる</option><option value="port">縦</option><option value="land">横</option></select></label>
+      <label class="opt">余白<select id="o-margin"><option value="0">なし</option><option value="20" selected>小 (約 7 mm)</option><option value="40">大 (約 14 mm)</option></select></label>`,
+    read: ($) => ({ size: $("o-psize").value, orient: $("o-orient").value, margin: +$("o-margin").value }),
+    async run(items, o, ctx) {
+      const blob = await imagesToPdf(items.map((it) => it.file), o, (p) => ctx.progress(`処理中… ${Math.round(p * 100)} %`));
+      return { blob, name: items.length === 1 ? `${baseName(items[0].file)}.pdf` : "images.pdf", details: [[`${items.length} ページ`]] };
+    },
+  },
+  {
+    id: "images", name: "画像の取り出し", desc: "PDF に入っている写真や図の画像を取り出して、ZIP にまとめます。", input: "pdf", mode: "each", button: "取り出す",
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password), base = baseName(it.file);
+      const r = await extractImages(src, base, (p) => ctx.progress(`処理中… ${Math.round(p * 100)} %`));
+      if (!r.files.length) throw new UserError(r.skipped ? `取り出せる形式の画像がありませんでした (未対応 ${r.skipped} 個)。` : "画像は入っていませんでした。");
+      const details = [[`${r.files.length} 個の画像 (JPEG はそのまま、それ以外は PNG にしています)`]];
+      if (r.skipped) details.push([`未対応の形式のため ${r.skipped} 個は取り出せませんでした。`, true]);
+      return { blob: await makeZip(r.files), name: `${base}_images.zip`, details };
+    },
+  },
+  {
+    id: "numbers", name: "ページ番号", desc: "各ページにページ番号を入れます。", input: "pdf", mode: "each", button: "番号を入れる",
+    opts: `<label class="opt">位置<select id="o-pos"><option value="bc">下・中央</option><option value="br">下・右</option><option value="bl">下・左</option><option value="tc">上・中央</option><option value="tr">上・右</option><option value="tl">上・左</option></select></label>
+      <label class="opt">書式<select id="o-fmt"><option value="n">1</option><option value="nN">1 / 10</option><option value="dash">- 1 -</option><option value="page">Page 1</option><option value="pageof">Page 1 of 10</option></select></label>
+      <label class="opt">文字の大きさ<select id="o-fsize"><option value="9">小</option><option value="11" selected>中</option><option value="14">大</option></select></label>
+      <label class="opt">最初の番号<input type="number" id="o-start" value="1" min="0"></label>
+      ${PAGES_FIELD("o-npages", "番号を入れるページ", "空欄ならすべて (例: 2- で表紙を除く)")}`,
+    read: ($) => ({ pos: $("o-pos").value, format: $("o-fmt").value, size: +$("o-fsize").value, start: Math.floor(+$("o-start").value || 0), pages: $("o-npages").value }),
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password);
+      const n = addPageNumbers(src, o);
+      src.gc();
+      return { blob: src.write(), name: `${baseName(it.file)}_numbered.pdf`, details: [[`${n} ページに番号を入れました`]] };
+    },
+  },
+  {
+    id: "watermark", name: "透かし", desc: "「社外秘」などの文字や、ロゴの画像をページに重ねます。", input: "pdf", mode: "each", button: "透かしを入れる",
+    opts: `<label class="opt">種類<select id="o-wkind"><option value="text">文字</option><option value="image">画像</option></select></label>
+      <label class="opt" data-show="o-wkind=text">文字<input type="text" id="o-wtext" value="社外秘" maxlength="60" autocomplete="off"></label>
+      <label class="opt" data-show="o-wkind=text">色<input type="color" id="o-wcolor" value="#c0392b"></label>
+      <label class="opt" data-show="o-wkind=image">画像<input type="file" id="o-wimg" accept="image/*"></label>
+      <label class="opt">配置<select id="o-wlayout"><option value="diag">中央に斜め</option><option value="flat">中央に水平</option></select></label>
+      <label class="opt">大きさ<select id="o-wscale"><option value="0.35">小</option><option value="0.6" selected>中</option><option value="0.85">大</option></select></label>
+      <label class="opt">濃さ<select id="o-wop"><option value="0.15">薄い</option><option value="0.3" selected>ふつう</option><option value="0.55">濃い</option><option value="1">不透明</option></select></label>
+      ${PAGES_FIELD("o-wpages", "入れるページ")}
+      <p class="hint">透かしは見た目に重ねるだけなので、編集ソフトで取り除くことができます。持ち出しを防ぐ仕組みではありません。</p>`,
+    read: ($) => {
+      const image = $("o-wkind").value === "image" ? $("o-wimg").files[0] : null;
+      if ($("o-wkind").value === "image" && !image) throw new UserError("透かしにする画像を選んでください。");
+      const text = $("o-wtext").value.trim();
+      if (!image && !text) throw new UserError("透かしの文字を入れてください。");
+      return { image, text, color: $("o-wcolor").value, layout: $("o-wlayout").value, scale: +$("o-wscale").value, opacity: +$("o-wop").value, pages: $("o-wpages").value };
+    },
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password);
+      const n = await addWatermark(src, o);
+      src.gc();
+      return { blob: src.write(), name: `${baseName(it.file)}_watermarked.pdf`, details: [[`${n} ページに透かしを入れました`]] };
+    },
+  },
+  {
+    id: "protect", name: "パスワードをかける", desc: "開くときにパスワードが必要な PDF にします (AES 256 ビット)。", input: "pdf", mode: "each", button: "パスワードをかける",
+    opts: `<label class="opt">新しいパスワード<input type="password" id="o-npw" autocomplete="new-password" spellcheck="false"></label>
+      <label class="opt">もう一度<input type="password" id="o-npw2" autocomplete="new-password" spellcheck="false"></label>
+      <fieldset class="opt"><legend>開いた人に許可すること</legend>
+        <label class="chk"><input type="checkbox" id="o-print" checked> 印刷</label>
+        <label class="chk"><input type="checkbox" id="o-copy" checked> 文字や画像のコピー</label>
+        <label class="chk"><input type="checkbox" id="o-modify" checked> 編集・注釈・ページの入れ替え</label>
+      </fieldset>
+      <p class="hint">パスワードは英数字と記号を混ぜて 12 文字以上にしてください。短いパスワードは総当たりで破られます。忘れると開けなくなり、このツールでも取り戻せません。印刷やコピーの禁止は、守るかどうかが閲覧ソフトに任されているため、確実な保護にはなりません。</p>`,
+    read: ($) => {
+      const pw = $("o-npw").value;
+      if (!pw) throw new UserError("新しいパスワードを入れてください。");
+      if (pw !== $("o-npw2").value) throw new UserError("確認用のパスワードが一致しません。");
+      const allow = ["access"];
+      if ($("o-print").checked) allow.push("print", "hqprint");
+      if ($("o-copy").checked) allow.push("copy");
+      if ($("o-modify").checked) allow.push("modify", "annot", "form", "assemble");
+      else allow.push("form");
+      return { pw, allow, restricted: allow.length < 8 };
+    },
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password);
+      src.gc();
+      // 制限をかけるときは、権限のパスワードを誰も知らない乱数にする (開くパスワードで制限を外せないように)
+      const owner = o.restricted ? Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => HEX[b]).join("") : o.pw;
+      const blob = src.write({ enc: makeSecurity(o.pw, owner, o.allow) });
+      const details = [["AES 256 ビットで暗号化しました"]];
+      if (o.restricted) details.push(["制限を外すための権限パスワードは設定していません。制限を変えたいときは元の PDF からやり直してください。"]);
+      return { blob, name: `${baseName(it.file)}_protected.pdf`, details };
+    },
+  },
+  {
+    id: "unlock", name: "パスワードを外す", desc: "パスワードがわかっている PDF から暗号化を外し、パスワードなしで開ける PDF として保存します。", input: "pdf", mode: "each", button: "解除する", unlock: true,
+    async run(it, o, ctx) {
+      const r = await unlockPdf(await ctx.bytes(it), ctx.password, (p) => ctx.progress(`処理中… ${Math.round(p * 100)} %`));
+      if (r.notEncrypted) return { info: "この PDF は暗号化されていません。そのまま開けます。" };
       const details = [
         [`暗号: ${r.method}`],
         [`一致したパスワード: ${r.as === "owner" ? "オーナー (権限) パスワード" : "ユーザー (開く) パスワード"}`],
@@ -1390,25 +2360,239 @@ async function unlockPdf(buf, password, onProgress = () => {}) {
       ];
       if (r.signed) details.push(["電子署名が含まれています。解除した PDF では署名は無効として扱われます。", true]);
       if (r.repaired) details.push(["ファイルの目次 (相互参照表) が壊れていたため、全体を走査して組み立て直しました。内容を確かめてください。", true]);
-      setState(it, "done", "解除しました", details, a);
+      return { blob: r.blob, name: `${baseName(it.file)}_unlocked.pdf`, details, status: "解除しました" };
+    },
+  },
+  {
+    id: "repair", name: "修復", desc: "目次 (相互参照表) が壊れて開けない PDF を、ファイル全体を走査して組み立て直します。", input: "pdf", mode: "each", button: "修復する",
+    async run(it, o, ctx) {
+      const src = await openSrc(await ctx.bytes(it), ctx.password);
+      const n = src.pages().length;
+      src.gc();
+      const details = [[src.doc.repaired ? "相互参照表が壊れていたため、組み立て直しました。内容を確かめてください。" : "大きな壊れは見つかりませんでした。整理して書き直しています。"], [`${n} ページ`]];
+      return { blob: src.write(), name: `${baseName(it.file)}_repaired.pdf`, details };
+    },
+  },
+];
+
+const fmtSize = (n) => (n < 1e3 ? `${n} B` : n < 1e6 ? `${(n / 1e3).toFixed(1)} kB` : `${(n / 1e6).toFixed(1)} MB`);
+
+/* ================================================================
+ *  画面
+ * ================================================================ */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fileInput = $("file"), drop = $("drop"), list = $("files"), pw = $("pw"), go = $("go"), eye = $("eye"), result = $("result"), opts = $("opts");
+  const items = [];
+  let busy = false, tool = TOOLS[0], resultUrl = null;
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  /* 道具の切り替えボタン */
+  const nav = $("tools");
+  for (const t of TOOLS) {
+    const b = el("a", "tool");
+    b.href = "#" + t.id;
+    b.dataset.id = t.id;
+    b.append(el("span", "tool-name", t.name));
+    nav.append(b);
+  }
+
+  function ready() {
+    const pending = items.filter((it) => it.state !== "done" && it.state !== "info");
+    if (tool.mode === "combine") return items.length >= (tool.min || 1);
+    return pending.length > 0;
+  }
+  function refresh() {
+    go.disabled = busy || !ready();
+    go.textContent = busy ? "処理中…" : tool.button;
+    for (const it of items) for (const b of it.li.querySelectorAll(".item-x")) b.disabled = busy;
+  }
+  function waitText(it) {
+    if (it.peek && it.peek.error) return it.peek.error;
+    const p = it.peek && it.peek.pages ? `${it.peek.pages} ページ` : "";
+    if (it.peek && it.peek.encrypted && !tool.unlock) return (p ? p + "・" : "") + "パスワードで保護されています (下の欄にパスワードを入れてください)";
+    return p || (tool.unlock ? "解除を待っています" : "");
+  }
+  function setState(it, state, text, details = [], link = null) {
+    it.state = state;
+    it.li.className = "item " + state;
+    it.status.textContent = text;
+    it.detail.replaceChildren(...details.map(([t, warn]) => el("li", warn ? "warn" : "", t)));
+    it.actions.replaceChildren(...(link ? [link] : []));
+  }
+  function resetItem(it) {
+    if (it.url) { URL.revokeObjectURL(it.url); it.url = null; }
+    setState(it, "wait", waitText(it));
+  }
+  function clearResult() {
+    if (resultUrl) { URL.revokeObjectURL(resultUrl); resultUrl = null; }
+    result.replaceChildren();
+    result.className = "result";
+  }
+  function accepts(file) {
+    return tool.input === "image" ? /^image\//.test(file.type) || /\.(jpe?g|png|gif|webp|bmp|avif)$/i.test(file.name) : file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  }
+  function move(it, d) {
+    const i = items.indexOf(it), j = i + d;
+    if (busy || j < 0 || j >= items.length) return;
+    items.splice(i, 1);
+    items.splice(j, 0, it);
+    list.replaceChildren(...items.map((x) => x.li));
+    clearResult();
+  }
+  function addFiles(files) {
+    const rejected = [];
+    for (const file of files) {
+      if (!accepts(file)) { rejected.push(file.name); continue; }
+      const li = el("li", "item"), head = el("div", "item-head");
+      const x = el("button", "item-x", "×");
+      x.type = "button"; x.title = "一覧から外す"; x.setAttribute("aria-label", `${file.name} を一覧から外す`);
+      const up = el("button", "item-x item-move", "↑"), down = el("button", "item-x item-move", "↓");
+      up.type = down.type = "button";
+      up.title = "上へ"; down.title = "下へ";
+      up.setAttribute("aria-label", `${file.name} を上へ`); down.setAttribute("aria-label", `${file.name} を下へ`);
+      head.append(el("span", "item-name", file.name), el("span", "item-size", fmtSize(file.size)), up, down, x);
+      const it = { file, li, status: el("div", "item-status"), detail: el("ul", "item-detail"), actions: el("div"), state: "wait", url: null, buf: null, peek: null };
+      li.append(head, it.status, it.detail, it.actions);
+      x.addEventListener("click", () => {
+        if (busy) return;
+        if (it.url) URL.revokeObjectURL(it.url);
+        items.splice(items.indexOf(it), 1);
+        li.remove();
+        clearResult();
+        refresh();
+      });
+      up.addEventListener("click", () => move(it, -1));
+      down.addEventListener("click", () => move(it, 1));
+      setState(it, "wait", waitText(it));
+      items.push(it);
+      list.append(li);
+      if (tool.input === "pdf") peek(it);
+    }
+    if (rejected.length) {
+      result.className = "result fail";
+      result.replaceChildren(el("div", "item-status", `${tool.input === "image" ? "画像" : "PDF"} ではないため追加しませんでした: ${rejected.join("、")}`));
+    } else clearResult();
+    refresh();
+  }
+  async function bytes(it) {
+    if (!it.buf) it.buf = new Uint8Array(await it.file.arrayBuffer());
+    return it.buf;
+  }
+  async function peek(it) {
+    try { it.peek = peekPdf(await bytes(it)); } catch (e) { it.peek = { error: "PDF の構造を読み取れませんでした。「修復」を試してください。" }; }
+    if (it.state === "wait") setState(it, "wait", waitText(it));
+  }
+
+  function makeLink(url, name) {
+    const a = el("a", "dl", "保存する");
+    a.href = url; a.download = name;
+    return a;
+  }
+  function errText(e) {
+    if (!(e instanceof UserError)) console.error(e);
+    let m = e instanceof UserError ? e.message : `処理できませんでした (${e.message})`;
+    if (e instanceof UserError && /パスワードが(必要|違い)/.test(m) && !tool.unlock) m += " 下の「保護された PDF のパスワード」欄を確かめてください。";
+    return m;
+  }
+
+  async function runEach(o) {
+    for (const it of items.slice()) {
+      if (it.state === "done" || it.state === "info" || !items.includes(it)) continue;
+      setState(it, "busy", "読み込み中…");
+      try {
+        const r = await tool.run(it, o, { password: pw.value, bytes, progress: (t) => { it.status.textContent = t; } });
+        if (r.info) { setState(it, "info", r.info); continue; }
+        if (it.url) URL.revokeObjectURL(it.url);
+        it.url = URL.createObjectURL(r.blob);
+        setState(it, "done", r.status || "できました", r.details || [], makeLink(it.url, r.name));
+      } catch (e) {
+        setState(it, "fail", errText(e));
+      }
+    }
+  }
+  async function runCombine(o) {
+    clearResult();
+    result.className = "result busy";
+    const status = el("div", "item-status", "処理中…");
+    result.append(status);
+    try {
+      const r = await tool.run(items, o, { password: pw.value, bytes, progress: (t) => { status.textContent = t; } });
+      resultUrl = URL.createObjectURL(r.blob);
+      result.className = "result done";
+      status.textContent = `できました (${fmtSize(r.blob.size)})`;
+      const ul = el("ul", "item-detail");
+      ul.append(...(r.details || []).map(([t, warn]) => el("li", warn ? "warn" : "", t)));
+      result.append(ul, makeLink(resultUrl, r.name));
     } catch (e) {
-      if (!(e instanceof UserError)) console.error(e);
-      setState(it, "fail", e instanceof UserError ? e.message : `処理できませんでした (${e.message})`);
+      result.className = "result fail";
+      status.textContent = errText(e);
     }
   }
   async function runAll() {
-    if (busy) return;
+    if (busy || go.disabled) return;
+    let o = {};
+    try { o = tool.read ? tool.read($) : {}; } catch (e) {
+      clearResult();
+      result.className = "result fail";
+      result.append(el("div", "item-status", errText(e)));
+      return;
+    }
     busy = true; refresh();
-    const password = pw.value;
-    for (const it of items.slice()) if (it.state !== "done" && it.state !== "info" && items.includes(it)) await process(it, password);
-    busy = false; refresh();
+    try { await (tool.mode === "combine" ? runCombine(o) : runEach(o)); } finally { busy = false; refresh(); }
   }
 
+  /* 選択肢によって表示する欄を切り替える (data-show="id=値" / "id!=値") */
+  function applyShow() {
+    for (const e of opts.querySelectorAll("[data-show]")) {
+      const m = /^([\w-]+)(!?=)(.*)$/.exec(e.dataset.show), v = $(m[1]).value;
+      e.hidden = m[2] === "=" ? v !== m[3] : v === m[3];
+    }
+  }
+
+  function selectTool(id) {
+    if (busy) return;
+    const next = TOOLS.find((t) => t.id === id) || TOOLS[0];
+    const keep = next.input === tool.input;
+    tool = next;
+    for (const b of nav.children) b.setAttribute("aria-current", b.dataset.id === tool.id ? "page" : "false");
+    $("tool-title").textContent = tool.name;
+    $("tool-desc").textContent = tool.desc;
+    document.title = `${tool.name} - PDF ツール`;
+    $("drop-main").textContent = tool.input === "image" ? "画像を選ぶ" : "PDF を選ぶ";
+    $("drop-sub").textContent = "またはここにドラッグ&ドロップ (複数可)";
+    fileInput.accept = tool.input === "image" ? "image/*" : "application/pdf,.pdf";
+    opts.innerHTML = tool.opts || "";
+    opts.hidden = !tool.opts;
+    applyShow();
+    $("pw-wrap").hidden = tool.input !== "pdf";
+    $("pw-label").textContent = tool.unlock ? "パスワード" : "保護された PDF のパスワード (必要なときだけ)";
+    $("pw-hint").textContent = tool.unlock ? PW_HINT_UNLOCK : PW_HINT_OTHER;
+    $("order-hint").hidden = !tool.ordered;
+    list.classList.toggle("ordered", !!tool.ordered);
+    if (!keep) {
+      for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
+      items.length = 0;
+      list.replaceChildren();
+    } else for (const it of items) resetItem(it);
+    clearResult();
+    refresh();
+  }
+
+  opts.addEventListener("change", (e) => { applyShow(); if (e.target.id !== "o-wimg") resetDone(); });
+  opts.addEventListener("input", resetDone);
+  function resetDone() {
+    if (busy) return;
+    for (const it of items) if (it.state !== "wait") resetItem(it);
+    clearResult();
+    refresh();
+  }
   fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
   go.addEventListener("click", runAll);
   pw.addEventListener("keydown", (e) => { if (e.key === "Enter" && !go.disabled) runAll(); });
   pw.addEventListener("input", () => {
-    for (const it of items) if (it.state === "fail") setState(it, "wait", "解除を待っています");
+    for (const it of items) if (it.state === "fail") setState(it, "wait", waitText(it));
     refresh();
   });
   eye.addEventListener("click", () => {
@@ -1422,13 +2606,15 @@ async function unlockPdf(buf, password, onProgress = () => {}) {
   document.addEventListener("drop", (e) => {
     e.preventDefault();
     drop.classList.remove("active");
+    if (busy) return;
     if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
   });
+  window.addEventListener("hashchange", () => selectTool(location.hash.slice(1)));
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
-  refresh();
+  selectTool(location.hash.slice(1));
 })();
 </script>
 </body>
