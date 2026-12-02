@@ -2,7 +2,7 @@
  * 保存してある版をすぐ返し、つながっているときは裏で最新版を取って次回に備える。
  * 中身を変えたら VERSION を上げる (古い保存を消すため)。 */
 "use strict";
-const VERSION = "1.0.0";
+const VERSION = "2.0.0";
 const CACHE = `pdf-unlock-${VERSION}`;
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 
